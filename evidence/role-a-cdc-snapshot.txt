@@ -1,0 +1,7 @@
+2026-12-15 08:44:27 UTC
+Connector day28-postgres: RUNNING
+Task 0: RUNNING
+kafka-get-offsets.sh --topic vin\..* --time -1
+vin.crm.accounts:0:220
+vin.erp.credit_requests:0:330
+vin.erp.orders:0:2200

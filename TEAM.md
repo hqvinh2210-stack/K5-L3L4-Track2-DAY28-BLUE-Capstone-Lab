@@ -2,7 +2,8 @@
 
 | Họ tên | MSSV | GitHub | Vai chính | Vai phụ |
 |---|---|---|---|---|
-| _(điền)_ | | | | |
+| _(điền người A)_ | | | Dữ liệu và hạ tầng | Prometheus, Grafana, kiểm thử ca 1/2/3/5/9 |
+| _(điền người B)_ | | | Agent và ghi ERP | LiteLLM, Langfuse, kiểm thử ca 4/6/7/8/10 |
 
 Vai gợi ý (nhóm 3 người gộp bớt, nhóm 6 người tách riêng):
 - **Platform**: compose, mạng, volume, healthcheck, `make up`, secret/env.

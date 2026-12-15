@@ -1,0 +1,4 @@
+2026-12-15T08:45:19.144119+00:00 role-a-smoke-C-603229539
+Insert + publish Gold 0; two replays kept Bronze at 2751 rows
+Invalid SME credit returned 422; published Gold unchanged
+Fixed and republished Gold 1; deleted account absent at Gold 2
