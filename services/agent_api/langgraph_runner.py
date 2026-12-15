@@ -8,6 +8,7 @@ from typing import Any
 from services.agent_api.agent import build_agent, denied_tool_names
 from services.agent_api.mcp_client import short_name
 from services.agent_api.runner import AgentRunner, AgentTurn
+from services.agent_api.tracing import flush, run_config
 from shared.contracts.chat import Interrupt, ThreadInfo
 from shared.contracts.identity import Claims
 
@@ -56,19 +57,23 @@ class LangGraphAgentRunner(AgentRunner):
 
     async def invoke(self, claims: Claims, thread_key: str, message: str) -> AgentTurn:
         graph = self._graph(claims, thread_key)
-        config = {"configurable": {"thread_id": thread_key}}
+        config = run_config(claims, thread_key, "chat")
         state = await graph.ainvoke({"messages": [("user", message)]}, config=config)
-        return self._to_turn(claims, graph, config, state)
+        turn = self._to_turn(claims, graph, config, state)
+        flush()
+        return turn
 
     async def resume(self, claims: Claims, thread_key: str, approve: bool) -> AgentTurn:
         from langgraph.types import Command
 
         graph = self._graph(claims, thread_key)
-        config = {"configurable": {"thread_id": thread_key}}
+        config = run_config(claims, thread_key, "resume")
         state = await graph.ainvoke(
             Command(resume={"approved": approve, "by": claims.sub}), config=config
         )
-        return self._to_turn(claims, graph, config, state)
+        turn = self._to_turn(claims, graph, config, state)
+        flush()
+        return turn
 
     def _to_turn(
         self, claims: Claims, graph: Any, config: dict[str, Any], state: dict[str, Any]

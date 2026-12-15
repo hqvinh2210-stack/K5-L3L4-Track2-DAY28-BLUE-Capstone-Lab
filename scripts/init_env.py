@@ -4,7 +4,15 @@ import secrets
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OPTIONAL = {"LLM_API_KEY", "LLM_MODEL", "PIPELINE_LITELLM_KEY", "KNOWLEDGE_LITELLM_KEY"}
+OPTIONAL = {
+    "LLM_API_KEY",
+    "LLM_MODEL",
+    "PIPELINE_LITELLM_KEY",
+    "KNOWLEDGE_LITELLM_KEY",
+    "LANGFUSE_HOST",
+}
+# Langfuse doi khoa ma hoa dai dung 256 bit dang hex.
+HEX64 = {"LANGFUSE_ENCRYPTION_KEY"}
 
 
 def read_env(path: Path) -> dict[str, str]:
@@ -30,6 +38,8 @@ def initialize() -> dict[str, str]:
                 if key in OPTIONAL
                 else base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
                 if key == "AIRFLOW_FERNET_KEY"
+                else secrets.token_hex(32)
+                if key in HEX64
                 else secrets.token_hex(24)
             )
     if generated:
