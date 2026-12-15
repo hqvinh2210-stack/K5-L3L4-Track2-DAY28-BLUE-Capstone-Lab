@@ -30,7 +30,7 @@ def test_docstring_neu_du_quyen_tac_dung_ghi_va_idempotent(
 def test_tham_so_dung_ten_trong_hop_dong(repository: CreditRequestRepository) -> None:
     server = build_server(repository)
     tool = asyncio.run(server.list_tools())[0]
-    thuoc_tinh = tool.input_schema["properties"]
+    thuoc_tinh = tool.inputSchema["properties"]
 
     assert {"account_id", "requested_vnd", "reason", "idempotency_key"} <= set(thuoc_tinh)
     assert "role" not in thuoc_tinh and "sub" not in thuoc_tinh

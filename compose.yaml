@@ -1,0 +1,84 @@
+name: vin-day28
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg16
+    command: ["postgres", "-c", "wal_level=logical"]
+    environment:
+      POSTGRES_DB: capstone
+      POSTGRES_USER: day28
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASSWORD:?run init_env.py}
+      CDC_PASSWORD: ${CDC_PASSWORD:?}
+      INGEST_DB_PASSWORD: ${INGEST_DB_PASSWORD:?}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?}
+      READ_DB_PASSWORD: ${READ_DB_PASSWORD:?}
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD:?}
+      LITELLM_DB_PASSWORD: ${LITELLM_DB_PASSWORD:?}
+      LANGFUSE_DB_PASSWORD: ${LANGFUSE_DB_PASSWORD:?}
+      AGENT_DB_PASSWORD: ${AGENT_DB_PASSWORD:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/001_roles.sql:/docker-entrypoint-initdb.d/001_roles.sql:ro
+      - ./infra/postgres/002_sources.sql:/docker-entrypoint-initdb.d/002_sources.sql:ro
+      - ./.work/seed.sql:/docker-entrypoint-initdb.d/003_seed.sql:ro
+    networks: [core-net]
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U day28 -d capstone"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  minio:
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: day28storage
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
+    volumes: [minio-data:/data]
+    ports: ["127.0.0.1:28103:9000", "127.0.0.1:28104:9001"]
+    networks: [core-net, obs-net]
+    mem_limit: 800m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?}
+    volumes: [qdrant-data:/qdrant/storage]
+    ports: ["127.0.0.1:28107:6333"]
+    networks: [core-net, obs-net]
+    mem_limit: 1g
+  vllm-embedding:
+    image: vllm/vllm-openai-cpu:v0.35.0
+    command: ["--model", "/model", "--runner", "pooling", "--served-model-name", "embed", "--max-model-len", "512", "--dtype", "float32"]
+    environment:
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      VLLM_CPU_KVCACHE_SPACE: "1"
+    volumes: ["./models/embed:/model:ro"]
+    networks: [models]
+    mem_limit: 5g
+    shm_size: 1g
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+networks:
+  core-net: {}
+  agents-net: {}
+  obs-net: {}
+  sandbox-net:
+    internal: true
+  models:
+    internal: true
+
+volumes:
+  postgres-data:
+  minio-data:
+  qdrant-data:

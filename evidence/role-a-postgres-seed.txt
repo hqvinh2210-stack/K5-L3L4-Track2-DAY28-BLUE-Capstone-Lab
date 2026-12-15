@@ -1,0 +1,5 @@
+2026-12-15T08:36:22.0416535Z
+wal_level|accounts|orders|credit_requests|pgvector|publication_tables
+logical|220|2200|330|0.8.7|3
+SHA-256 c02737577cc7935a2f13a166145c5df190e074f12b3f70ea765f85fd6c75e243
+SHA-256 c02737577cc7935a2f13a166145c5df190e074f12b3f70ea765f85fd6c75e243

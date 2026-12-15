@@ -26,22 +26,21 @@ class LiteLlmToolGateway(ToolGateway):
         if tool not in SERVER_OF_TOOL:
             raise ValueError(f"Cong cu khong thuoc MCP: {tool}")
 
-        import httpx2
         from mcp import ClientSession
-        from mcp.client.streamable_http import streamable_http_client
+        from mcp.client.streamable_http import streamablehttp_client
 
-        client = httpx2.AsyncClient(headers=forward_headers(user_token), timeout=120)
         async with (
-            client,
-            streamable_http_client(f"{self._litellm}/mcp", http_client=client) as (read, write),
+            streamablehttp_client(
+                f"{self._litellm}/mcp", headers=forward_headers(user_token), timeout=120
+            ) as (read, write, _),
             ClientSession(read, write) as session,
         ):
             await session.initialize()
             ket_qua = await session.call_tool(tool, args)
-        if getattr(ket_qua, "is_error", False):
+        if getattr(ket_qua, "isError", False):
             # Loi cong cu phai noi len de agent bao that, khong tra rong gia vo thanh cong.
             raise RuntimeError(f"Cong cu {tool} bao loi: {ket_qua}")
-        return getattr(ket_qua, "structured_content", None) or [
+        return getattr(ket_qua, "structuredContent", None) or [
             block.text for block in getattr(ket_qua, "content", []) if hasattr(block, "text")
         ]
 

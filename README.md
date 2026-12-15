@@ -1,8 +1,37 @@
 # Capstone Day 28 · Trợ lý dữ liệu nội bộ (repo học viên)
 
-Nhóm 3–6 người dựng lại **toàn bộ** một nền tảng "trợ lý dữ liệu nội bộ" chạy bằng Docker Compose trên laptop, rồi nộp **link repo công khai** lên LMS.
+Nhóm dựng nền tảng trợ lý dữ liệu nội bộ bằng Docker Compose trên laptop và nộp link repo công khai lên LMS. Phạm vi ban đầu của lab dành cho 3–6 người. Phân công của nhánh này theo kế hoạch hai người.
 
-> Repo này **không chứa code chạy được**. Chỉ có đặc tả, pseudo code, hướng dẫn, bộ test chấp nhận (mô tả) và rubric. Compose, Dockerfile, SQL, Python, YAML cấu hình: nhóm tự viết.
+Vai A triển khai PostgreSQL, CDC, lakehouse, tài liệu, MCP đọc, Prometheus và Grafana. Xem [phân công nhóm](docs/KE-HOACH-NHOM-2.md) và [hợp đồng bàn giao cho B](docs/ROLE-A-HANDOFF.md).
+
+## Chạy từ máy trống
+
+Cần Docker Compose v2, Python 3.11+ và GNU Make. Trên Windows có thể dùng các lệnh Python tương đương ở dưới.
+
+```bash
+git clone <url-repo-cua-nhom>
+cd K5-L3L4-Track2-DAY28-BLUE-Capstone-Lab
+python -m scripts.init_env
+python -m pip install -r infra/embedding/requirements.txt
+make models
+# Điền .llm.env và virtual key theo hướng dẫn bàn giao B, sau khi tích hợp service B.
+make up
+make verify
+make test
+```
+
+Riêng phần A dùng `make up A_ONLY=1` và `make verify A_ONLY=1`. Nếu chưa có Make, dùng `python -m scripts.lab up --a-only 1` và `python -m scripts.lab verify --a-only 1`. Luồng riêng A cho phép dựng dữ liệu và CDC trước khi ghép LiteLLM. Kiểm tra sau khi DAG CDC đã tạo bản công bố đầu tiên.
+
+| Cổng trên 127.0.0.1 | Service |
+|---|---|
+| 28102 | Airflow |
+| 28103, 28104 | MinIO API và console |
+| 28105, 28106 | Grafana và Prometheus |
+| 28107 | Qdrant |
+| 28112, 28113 | MCP Data và MCP Knowledge |
+| 28115, 28116 | Debezium Connect và Pipeline |
+
+Xem [danh sách cổng toàn hệ thống](docs/SERVICES.md). `make status` xem trạng thái. `make stop` dừng service và giữ volume.
 
 ## Bài toán
 

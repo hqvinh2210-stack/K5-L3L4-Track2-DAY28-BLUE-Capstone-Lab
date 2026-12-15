@@ -68,23 +68,24 @@ class McpKnowledgeSearch:
         )
 
     async def search(self, question: str, top_k: int = DEFAULT_TOP_K) -> list[FoundDocument]:
-        import httpx2
         from mcp import ClientSession
-        from mcp.client.streamable_http import streamable_http_client
+        from mcp.client.streamable_http import streamablehttp_client
 
         # Token research do chinh service nay phat, ttl 120 giay.
         headers = {"Authorization": f"Bearer {research_token()}"}
-        client = httpx2.AsyncClient(headers=headers, timeout=60)
         async with (
-            client,
-            streamable_http_client(self._base_url, http_client=client) as (read, write),
+            streamablehttp_client(self._base_url, headers=headers, timeout=60) as (
+                read,
+                write,
+                _,
+            ),
             ClientSession(read, write) as session,
         ):
             await session.initialize()
             ket_qua = await session.call_tool(
                 "search_documents", {"query": question, "top_k": top_k}
             )
-        noi_dung = getattr(ket_qua, "structured_content", None) or {}
+        noi_dung = getattr(ket_qua, "structuredContent", None) or {}
         if not noi_dung:
             noi_dung = [
                 block.text for block in getattr(ket_qua, "content", []) if hasattr(block, "text")

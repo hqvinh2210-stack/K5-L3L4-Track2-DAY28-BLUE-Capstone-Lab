@@ -1,0 +1,3 @@
+2026-12-15T08:39:19.882396+00:00
+Viewer read_crm: matched real PostgreSQL amount and display name
+Viewer read_erp: MCP tool refused

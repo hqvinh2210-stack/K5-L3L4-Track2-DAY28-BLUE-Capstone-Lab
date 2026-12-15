@@ -8,6 +8,29 @@ requires-python = ">=3.11"
 line-length = 100
 target-version = "py311"
 src = ["."]
+# File cua role A duoc A tu kiem (xem docs/ROLE-A-HANDOFF.md).
+extend-exclude = [
+    "airflow",
+    "seed",
+    "services/pipeline",
+    "services/mcp_data",
+    "services/mcp_knowledge",
+    "shared/role_a",
+    "shared/contracts/gold.py",
+    "shared/contracts/documents.py",
+    "shared/contracts/pipeline.py",
+    "scripts/cdc_smoke.py",
+    "scripts/init_env.py",
+    "scripts/lab.py",
+    "scripts/models.py",
+    "scripts/verify.py",
+    "scripts/wait_ready.py",
+    "tests/acceptance/test_reads.py",
+    "tests/contracts/test_reads.py",
+    "tests/support/truth.py",
+    "tests/unit/pipeline",
+    "tests/unit/test_mcp_access.py",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "ANN", "RUF"]
@@ -25,7 +48,28 @@ python_version = "3.11"
 strict = true
 warn_unused_ignores = true
 disallow_any_explicit = false
-files = ["shared", "services", "tests"]
+# Chi kiem kieu phan cua B; phan cua A nam ngoai danh sach nay.
+files = [
+    "shared/auth",
+    "shared/contracts/base.py",
+    "shared/contracts/identity.py",
+    "shared/contracts/credit.py",
+    "shared/contracts/chat.py",
+    "shared/contracts/sandbox.py",
+    "shared/contracts/research.py",
+    "services/agent_api",
+    "services/mcp_actions",
+    "services/research_agent",
+    "services/sandbox_runner",
+    "scripts/init_gateway.py",
+    "tests/contracts/test_agent.py",
+    "tests/unit/agent_api",
+    "tests/unit/mcp_actions",
+    "tests/unit/research_agent",
+    "tests/unit/sandbox_runner",
+    "tests/unit/scripts",
+    "tests/unit/shared",
+]
 
 [[tool.mypy.overrides]]
 module = ["tests.*"]
@@ -42,3 +86,9 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 module = ["google.protobuf.*", "a2a.*", "httpx2.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# Ha tang MCP cua role A: A tu kiem bang bo lenh trong docs/ROLE-A-HANDOFF.md.
+module = ["shared.role_a.*"]
+ignore_errors = true
+follow_imports = "skip"

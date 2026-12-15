@@ -1,9 +1,9 @@
 # research-agent - khoa phu thuoc rieng cua service (spec 06)
 a2a-sdk==1.4.1
-mcp==2.3.0
+mcp==1.30.0
 fastapi==0.168.1
 uvicorn[standard]==0.57.0
-httpx==0.29.0
+httpx==0.28.1
 prometheus-client==0.26.0
 pydantic==2.14.4
 PyJWT==2.15.1

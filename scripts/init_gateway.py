@@ -18,16 +18,32 @@ from collections.abc import Callable, Mapping
 from typing import Final
 
 KEY_FILE: Final[pathlib.Path] = pathlib.Path(".work/litellm-keys.env")
+DOTENV_FILE: Final[pathlib.Path] = pathlib.Path(".env")
 
 BUDGETS: Final[dict[str, float]] = {
     "agent-api": 1.0,
     "research-agent": 0.5,
+    # Hai khoa duoi day phuc vu service cua role A, chi dung alias `embed` (chi phi 0).
+    "pipeline": 0.2,
+    "mcp-knowledge": 0.2,
+}
+
+MODELS: Final[dict[str, list[str]]] = {
+    "agent-api": ["llm", "embed"],
+    "research-agent": ["llm", "embed"],
+    "pipeline": ["embed"],
+    "mcp-knowledge": ["embed"],
 }
 
 ENV_NAMES: Final[dict[str, str]] = {
     "agent-api": "LITELLM_KEY_AGENT_API",
     "research-agent": "LITELLM_KEY_RESEARCH_AGENT",
+    "pipeline": "PIPELINE_LITELLM_KEY",
+    "mcp-knowledge": "KNOWLEDGE_LITELLM_KEY",
 }
+
+DOTENV_ALIASES: Final[frozenset[str]] = frozenset({"pipeline", "mcp-knowledge"})
+"""Service cua A doc khoa qua noi suy ${...} nen khoa phai nam trong .env, khong phai .work."""
 
 HttpCall = Callable[[str, str, Mapping[str, object] | None, str], dict[str, object]]
 
@@ -86,7 +102,7 @@ def generate_key(alias: str, base_url: str, master_key: str, http: HttpCall) -> 
         "key_alias": alias,
         "max_budget": BUDGETS[alias],
         "budget_duration": "30d",
-        "models": ["llm", "embed"],
+        "models": MODELS[alias],
         "metadata": {"service": alias},
     }
     created = http("POST", f"{base_url}/key/generate", body, master_key)
@@ -96,29 +112,64 @@ def generate_key(alias: str, base_url: str, master_key: str, http: HttpCall) -> 
     return key
 
 
+def update_dotenv(path: pathlib.Path, values: Mapping[str, str]) -> None:
+    """Dien gia tri vao .env ma GIU NGUYEN moi dong khac.
+
+    Chi ghi de khi dong do dang trong: khong bao gio dap len khoa nguoi khac da dat.
+    """
+    if not values:
+        return
+    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    con_lai = dict(values)
+    ra: list[str] = []
+    for line in lines:
+        name = line.split("=", 1)[0].strip() if "=" in line else ""
+        if name in con_lai and not line.split("=", 1)[1].strip():
+            ra.append(f"{name}={con_lai.pop(name)}")
+        else:
+            con_lai.pop(name, None) if name in con_lai else None
+            ra.append(line)
+    ra.extend(f"{name}={value}" for name, value in sorted(con_lai.items()))
+    path.write_text("\n".join(ra) + "\n", encoding="utf-8")
+    path.chmod(0o600)
+
+
 def ensure_keys(
     base_url: str,
     master_key: str,
     http: HttpCall,
-    key_file: pathlib.Path = KEY_FILE,
+    key_file: pathlib.Path | None = None,
+    dotenv_file: pathlib.Path | None = None,
 ) -> dict[str, bool]:
     """Bao dam moi service co mot key con song. Tra {alias: vua_tao_moi}."""
+    key_file = key_file if key_file is not None else KEY_FILE
+    dotenv_file = dotenv_file if dotenv_file is not None else DOTENV_FILE
     existing = parse_key_file(key_file.read_text(encoding="utf-8")) if key_file.exists() else {}
+    tu_dotenv = (
+        parse_key_file(dotenv_file.read_text(encoding="utf-8")) if dotenv_file.exists() else {}
+    )
     keys = dict(existing)
     created: dict[str, bool] = {}
+    them_vao_dotenv: dict[str, str] = {}
 
     for alias, env_name in ENV_NAMES.items():
-        current = keys.get(env_name)
+        trong_dotenv = alias in DOTENV_ALIASES
+        current = tu_dotenv.get(env_name) if trong_dotenv else keys.get(env_name)
         if current and key_is_alive(current, base_url, master_key, http):
             created[alias] = False
             continue
-        keys[env_name] = generate_key(alias, base_url, master_key, http)
+        key = generate_key(alias, base_url, master_key, http)
         created[alias] = True
+        if trong_dotenv:
+            them_vao_dotenv[env_name] = key
+        else:
+            keys[env_name] = key
 
     if keys != existing:
         key_file.parent.mkdir(parents=True, exist_ok=True)
         key_file.write_text(format_key_file(keys), encoding="utf-8")
         key_file.chmod(0o600)
+    update_dotenv(dotenv_file, them_vao_dotenv)
     return created
 
 
@@ -130,7 +181,7 @@ def main() -> int:
         return 1
 
     try:
-        created = ensure_keys(base_url, master_key, _http)
+        created = ensure_keys(base_url, master_key, _http, KEY_FILE, DOTENV_FILE)
     except (urllib.error.URLError, urllib.error.HTTPError, OSError, RuntimeError) as exc:
         print(f"Khong tao duoc virtual key: {exc}", file=sys.stderr)
         return 1

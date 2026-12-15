@@ -1,4 +1,10 @@
-"""mcp-actions: MCP streamable HTTP tai /mcp, them /health va /metrics."""
+"""mcp-actions: MCP streamable HTTP tai /mcp, them /health va /metrics.
+
+Dung chung ha tang MCP cua nhom (mcp 1.30 + FastMCP) va tai su dung lop
+`Authentication` trong shared/role_a/mcp_server.py: do la lop thu nhat, chan token
+hong ngay o transport. Lop thu hai nam trong tools.py va van tu verify lai token,
+dung nguyen tac "khong tin lan nhau" trong docs/ARCHITECTURE.md.
+"""
 
 from __future__ import annotations
 
@@ -6,19 +12,50 @@ import os
 from typing import Annotated, Any
 
 import psycopg
-from mcp.server.mcpserver import Context, MCPServer
+from mcp.server.fastmcp import Context, FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import Field
 from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse, Response
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from services.mcp_actions.metrics import REGISTRY
 from services.mcp_actions.repository import AccountNotFound, CreditRequestRepository
-from services.mcp_actions.tools import ToolDenied, ToolInvalidArgument
+from services.mcp_actions.tools import HEADER_NAMES, ToolDenied, ToolInvalidArgument
 from services.mcp_actions.tools import create_credit_request as run_tool
+from shared.role_a.mcp_server import Authentication
 
 SERVER_NAME = "mcp-actions"
+
+ALLOWED_HOSTS = [
+    "mcp-actions:*",
+    "mcp-actions",
+    "127.0.0.1:*",
+    "localhost:*",
+    "testserver",
+]
+
+
+class NormalizeForwardedAuth:
+    """Chuyen x-mcp-actions-authorization cua LiteLLM thanh Authorization.
+
+    Gateway chuyen tiep JWT nguoi dung bang header rieng cho tung server; lop
+    Authentication cua A chi doc Authorization, nen phai chuan hoa truoc.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http":
+            headers = dict(scope.get("headers") or [])
+            if b"authorization" not in headers:
+                forwarded = headers.get(HEADER_NAMES[0].encode())
+                if forwarded:
+                    scope = dict(scope)
+                    scope["headers"] = [*scope["headers"], (b"authorization", forwarded)]
+        await self.app(scope, receive, send)
 
 
 def _dsn() -> str:
@@ -33,8 +70,17 @@ def build_repository() -> CreditRequestRepository:
     return CreditRequestRepository(lambda: psycopg.connect(dsn))
 
 
-def build_server(repository: CreditRequestRepository) -> MCPServer[Any]:
-    server: MCPServer[Any] = MCPServer(name=SERVER_NAME, version="1.0.0")
+def build_server(repository: CreditRequestRepository) -> FastMCP:
+    server = FastMCP(
+        SERVER_NAME,
+        stateless_http=True,
+        json_response=True,
+        transport_security=TransportSecuritySettings(
+            enable_dns_rebinding_protection=True,
+            allowed_hosts=ALLOWED_HOSTS,
+            allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+        ),
+    )
 
     @server.tool(name="create_credit_request")
     def create_credit_request(
@@ -63,9 +109,10 @@ def build_server(repository: CreditRequestRepository) -> MCPServer[Any]:
 
         LOI: tham so sai hop dong, tai khoan khong ton tai, thieu quyen.
         """
+        headers = getattr(getattr(ctx.request_context, "request", None), "headers", None)
         result = run_tool(
             repository,
-            ctx.headers,
+            headers,
             account_id=account_id,
             requested_vnd=requested_vnd,
             reason=reason,
@@ -80,22 +127,20 @@ def build_server(repository: CreditRequestRepository) -> MCPServer[Any]:
 
     @server.custom_route("/metrics", methods=["GET"])  # type: ignore[untyped-decorator]
     async def metrics(_: Request) -> Response:
+        # Prometheus job `agents` scrape khong kem xac thuc (infra/prometheus/prometheus.yml).
         return PlainTextResponse(generate_latest(REGISTRY), media_type=CONTENT_TYPE_LATEST)
 
     return server
 
 
-def create_app() -> Any:
+def create_app() -> ASGIApp:
     server = build_server(build_repository())
-    return server.streamable_http_app(
-        streamable_http_path="/mcp",
-        json_response=True,
-        transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
-    )
+    return NormalizeForwardedAuth(Authentication(server.streamable_http_app()))
 
 
 __all__ = [
     "AccountNotFound",
+    "NormalizeForwardedAuth",
     "ToolDenied",
     "ToolInvalidArgument",
     "build_repository",
