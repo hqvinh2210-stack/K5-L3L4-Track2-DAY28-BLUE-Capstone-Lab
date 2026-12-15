@@ -1,0 +1,52 @@
+# Mat phang Agent - role B so huu file nay.
+# Ghep voi compose.yaml goc cua A bang danh sach -f co dinh trong Makefile.
+# Cac network duoi day do compose.yaml cua A dinh nghia chinh thuc; khai bao lai o day
+# de `docker compose -f compose.agents.yaml config` chay duoc khi B kiem thu rieng.
+
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.111.0
+    container_name: vin-day28-litellm
+    restart: unless-stopped
+    mem_limit: 2g
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?thieu LITELLM_MASTER_KEY}
+      LITELLM_DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD:?thieu LITELLM_DB_PASSWORD}@postgres:5432/litellm
+      # Alias `llm`: nha cung cap do nhom tu chon, doi duoc bang LLM_MODEL ma khong sua YAML.
+      LLM_MODEL: ${LLM_MODEL:?thieu LLM_MODEL}
+      LLM_API_KEY: ${LLM_API_KEY:?thieu LLM_API_KEY}
+      # Alias `embed`: vllm-embedding cua A, 384 chieu, khong can khoa that.
+      EMBEDDING_API_BASE: http://vllm-embedding:8000/v1
+      EMBEDDING_API_KEY: sk-noop
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-http://langfuse-web:3000}
+      STORE_MODEL_IN_DB: "false"
+    env_file:
+      - path: .env
+        required: true
+      # Khoa nha cung cap nam RIENG o day (chmod 600, da gitignore). Chi litellm doc.
+      - path: .llm.env
+        required: true
+    volumes:
+      - ./infra/litellm/config.yaml:/app/config.yaml:ro
+    ports:
+      - "127.0.0.1:28108:4000"
+    networks:
+      - agents-net
+      - core-net
+      - models
+      - obs-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:4000/health/liveliness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+networks:
+  agents-net:
+  core-net:
+  models:
+  obs-net:
