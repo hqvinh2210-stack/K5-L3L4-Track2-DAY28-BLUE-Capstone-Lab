@@ -44,11 +44,25 @@ Khóa nhà cung cấp nằm riêng trong `.llm.env` (chmod 600), chỉ `litellm`
 `agent-api` dùng DSN `postgresql://agent_state:${AGENT_DB_PASSWORD}@postgres:5432/agent`,
 `mcp-actions` dùng `postgresql://agent_app:${APP_DB_PASSWORD}@postgres:5432/capstone`.
 
-## Còn thiếu để `make up` (không có `A_ONLY=1`) chạy được
+## Trạng thái `make up` / `make test`
 
-`scripts/lab.py` đòi đủ `FULL_SERVICES`. Hiện `compose.tracing.yaml` vẫn là bản giữ chỗ:
-thiếu `clickhouse`, `redis`, `langfuse-web`, `langfuse-worker` (spec 07) và
-`tests/acceptance/runner.py` (spec 08). `make up A_ONLY=1` và toàn bộ unit test chạy được ngay.
+Đủ cả 9 service trong `FULL_SERVICES` của `scripts/lab.py` và có
+`tests/acceptance/runner.py`, nên hai lệnh này không còn bị chặn vì thiếu phần vai B.
+`make up` đầy đủ vẫn cần `make models` (snapshot embedding) trước.
+
+| Case chấp nhận | Ai viết |
+|---|---|
+| 1, 2, 3, 5, 9 | vai A — `tests/acceptance/test_reads.py` |
+| 4, 6, 7, 8, 10 | vai B — `tests/acceptance/test_agent.py` |
+
+Case live chỉ chạy khi `DAY28_ACCEPTANCE=1` (do `make test` đặt); không có biến đó thì skip.
+
+## Trace
+
+Tên trace `agent-chat`, `sessionId = "<sub>:<thread_id>"`, tag `role:<vai>` và
+`kind:chat|resume`. Thiếu `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY` thì trace tắt và agent
+vẫn trả lời bình thường. Langfuse tự khởi tạo org/project/khóa qua `LANGFUSE_INIT_*`,
+không phải bấm tay trên UI.
 
 ## Lệnh kiểm tra phía B
 
