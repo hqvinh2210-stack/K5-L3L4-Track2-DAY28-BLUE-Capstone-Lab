@@ -24,9 +24,9 @@ services:
     environment:
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?run init_env.py}
       LITELLM_DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD:?}@postgres:5432/litellm
-      # Alias `llm`: nha cung cap do nhom chon, doi duoc bang LLM_MODEL ma khong sua YAML.
-      LLM_MODEL: ${LLM_MODEL:?}
-      LLM_API_KEY: ${LLM_API_KEY:?dat trong .llm.env}
+      # LLM_MODEL va LLM_API_KEY CO Y khong khai bao o day: chung chi den tu .llm.env
+      # ben duoi. Neu noi suy ${LLM_API_KEY} thi khoa nha cung cap buoc phai nam trong
+      # .env - dung dieu ma de bai cam.
       # Alias `embed`: vllm-embedding cua A, 384 chieu.
       EMBEDDING_API_BASE: http://vllm-embedding:8000/v1
       EMBEDDING_API_KEY: sk-noop
