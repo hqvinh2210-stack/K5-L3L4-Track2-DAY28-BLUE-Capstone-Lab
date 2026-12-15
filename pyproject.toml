@@ -1,0 +1,103 @@
+[project]
+name = "vin-day28"
+version = "0.1.0"
+description = "Capstone Day 28 - tro ly du lieu noi bo"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["."]
+# File cua role A duoc A tu kiem (xem docs/ROLE-A-HANDOFF.md).
+extend-exclude = [
+    "airflow",
+    "seed",
+    "services/pipeline",
+    "services/mcp_data",
+    "services/mcp_knowledge",
+    "shared/role_a",
+    "shared/contracts/gold.py",
+    "shared/contracts/documents.py",
+    "shared/contracts/pipeline.py",
+    "scripts/cdc_smoke.py",
+    "scripts/init_env.py",
+    "scripts/lab.py",
+    "scripts/models.py",
+    "scripts/verify.py",
+    "scripts/wait_ready.py",
+    "tests/acceptance/test_reads.py",
+    "tests/contracts/test_reads.py",
+    "tests/support/truth.py",
+    "tests/unit/pipeline",
+    "tests/unit/test_mcp_access.py",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ANN", "RUF"]
+ignore = ["ANN401"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN201", "ANN001"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_ignores = true
+disallow_any_explicit = false
+# Chi kiem kieu phan cua B; phan cua A nam ngoai danh sach nay.
+files = [
+    "shared/auth",
+    "shared/contracts/base.py",
+    "shared/contracts/identity.py",
+    "shared/contracts/credit.py",
+    "shared/contracts/chat.py",
+    "shared/contracts/sandbox.py",
+    "shared/contracts/research.py",
+    "services/agent_api",
+    "services/mcp_actions",
+    "services/research_agent",
+    "services/sandbox_runner",
+    "scripts/init_gateway.py",
+    "tests/contracts/test_agent.py",
+    "tests/unit/agent_api",
+    "tests/unit/mcp_actions",
+    "tests/unit/research_agent",
+    "tests/unit/sandbox_runner",
+    "tests/unit/scripts",
+    "tests/unit/shared",
+    "tests/support/client.py",
+    "tests/acceptance/test_agent.py",
+    "tests/acceptance/runner.py",
+]
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[[tool.mypy.overrides]]
+module = ["docker", "docker.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["google.protobuf.*", "a2a.*", "httpx2.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# Ha tang MCP cua role A: A tu kiem bang bo lenh trong docs/ROLE-A-HANDOFF.md.
+module = ["shared.role_a.*"]
+ignore_errors = true
+follow_imports = "skip"
+
+[[tool.mypy.overrides]]
+# Script tien ich cua role A duoc tai su dung trong bo test chap nhan cua B.
+module = ["scripts.verify", "scripts.init_env", "tests.support.truth"]
+ignore_errors = true
+follow_imports = "skip"

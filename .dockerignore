@@ -1,0 +1,11 @@
+.git
+.env
+*.env
+*.pem
+*.key
+.work
+.venv
+models
+volumes
+evidence
+**/__pycache__

@@ -1,0 +1,7 @@
+{
+  "iss": "vin-day28",
+  "sub": "user-admin",
+  "role": "admin",
+  "iat": 1766000000,
+  "exp": 1766003600
+}

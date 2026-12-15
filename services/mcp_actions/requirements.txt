@@ -1,0 +1,9 @@
+# mcp-actions - khoa phu thuoc rieng cua service (spec 03)
+# Giu cung phien ban MCP voi mcp-data/mcp-knowledge cua role A.
+mcp==1.30.0
+httpx==0.28.1
+psycopg[binary]==3.3.10
+prometheus-client==0.26.0
+pydantic==2.14.4
+PyJWT==2.15.1
+uvicorn==0.57.0

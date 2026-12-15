@@ -1,0 +1,57 @@
+apiVersion: v3.0.2
+kind: DataContract
+name: day28-silver
+version: 1.0.0
+checks:
+  - id: accounts_not_empty
+    sql: SELECT CASE WHEN count(*) = 0 THEN 1 ELSE 0 END FROM accounts
+  - id: orders_not_empty
+    sql: SELECT CASE WHEN count(*) = 0 THEN 1 ELSE 0 END FROM orders
+  - id: requests_not_empty
+    sql: SELECT CASE WHEN count(*) = 0 THEN 1 ELSE 0 END FROM credit_requests
+  - id: accounts_pk
+    sql: SELECT count(*) FROM (SELECT id FROM accounts GROUP BY id HAVING count(*) > 1)
+  - id: orders_pk
+    sql: SELECT count(*) FROM (SELECT id FROM orders GROUP BY id HAVING count(*) > 1)
+  - id: requests_pk
+    sql: SELECT count(*) FROM (SELECT id FROM credit_requests GROUP BY id HAVING count(*) > 1)
+  - id: accounts_identity
+    sql: SELECT count(*) FROM accounts WHERE id IS NULL OR NOT regexp_full_match(id, 'C-[0-9]+')
+  - id: orders_identity
+    sql: SELECT count(*) FROM orders WHERE id IS NULL OR NOT regexp_full_match(id, 'O-[0-9]+')
+  - id: requests_identity
+    sql: SELECT count(*) FROM credit_requests WHERE id IS NULL OR NOT regexp_full_match(id, 'R-[0-9]+')
+  - id: account_labels
+    sql: SELECT count(*) FROM accounts WHERE coalesce(trim(display_name),'') = '' OR coalesce(trim(region),'') = ''
+  - id: account_status
+    sql: SELECT count(*) FROM accounts WHERE status IS NULL OR status NOT IN ('active','paused','pending')
+  - id: account_segment
+    sql: SELECT count(*) FROM accounts WHERE segment IS NULL OR segment NOT IN ('sme','mid','enterprise')
+  - id: account_credit
+    sql: SELECT count(*) FROM accounts WHERE credit_vnd IS NULL OR credit_vnd < 0
+  - id: account_segment_cap
+    sql: >
+      SELECT count(*) FROM accounts
+      WHERE credit_vnd > CASE segment WHEN 'sme' THEN 400000000
+      WHEN 'mid' THEN 2000000000 WHEN 'enterprise' THEN 10000000000 END
+  - id: order_status
+    sql: SELECT count(*) FROM orders WHERE status IS NULL OR status NOT IN ('draft','confirmed','paid')
+  - id: order_amount
+    sql: SELECT count(*) FROM orders WHERE amount_vnd IS NULL OR amount_vnd < 0
+  - id: order_account
+    sql: SELECT count(*) FROM orders o WHERE NOT EXISTS (SELECT 1 FROM accounts a WHERE a.id=o.account_id)
+  - id: request_account
+    sql: SELECT count(*) FROM credit_requests r WHERE NOT EXISTS (SELECT 1 FROM accounts a WHERE a.id=r.account_id)
+  - id: request_status
+    sql: SELECT count(*) FROM credit_requests WHERE status IS NULL OR status NOT IN ('submitted','approved','rejected')
+  - id: request_amount
+    sql: SELECT count(*) FROM credit_requests WHERE requested_vnd IS NULL OR requested_vnd <= 0
+  - id: request_required
+    sql: SELECT count(*) FROM credit_requests WHERE coalesce(trim(reason),'') = '' OR coalesce(trim(idempotency_key),'') = ''
+  - id: request_idempotency_unique
+    sql: SELECT count(*) FROM (SELECT idempotency_key FROM credit_requests GROUP BY idempotency_key HAVING count(*) > 1)
+  - id: timestamps_required
+    sql: >
+      SELECT (SELECT count(*) FROM accounts WHERE updated_at IS NULL) +
+      (SELECT count(*) FROM orders WHERE updated_at IS NULL) +
+      (SELECT count(*) FROM credit_requests WHERE updated_at IS NULL)

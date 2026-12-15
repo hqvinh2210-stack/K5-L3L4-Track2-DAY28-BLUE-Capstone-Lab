@@ -1,0 +1,141 @@
+# Mat phang Agent - role B so huu file nay.
+# Ghep voi compose.yaml goc cua A bang danh sach -f co dinh trong scripts/lab.py.
+# Network, volume va secret do compose.yaml cua A dinh nghia.
+
+x-b-app: &b-app
+  restart: unless-stopped
+  mem_limit: 512m
+  # Khoa virtual key do scripts/init_gateway.py sinh sau khi LiteLLM san sang.
+  env_file:
+    - path: .work/litellm-keys.env
+      required: false
+
+x-b-health: &b-health
+  test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+  interval: 10s
+  timeout: 5s
+  retries: 30
+
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.111.0
+    restart: unless-stopped
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?run init_env.py}
+      LITELLM_DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD:?}@postgres:5432/litellm
+      # LLM_MODEL va LLM_API_KEY CO Y khong khai bao o day: chung chi den tu .llm.env
+      # ben duoi. Neu noi suy ${LLM_API_KEY} thi khoa nha cung cap buoc phai nam trong
+      # .env - dung dieu ma de bai cam.
+      # Alias `embed`: vllm-embedding cua A, 384 chieu.
+      EMBEDDING_API_BASE: http://vllm-embedding:8000/v1
+      EMBEDDING_API_KEY: sk-noop
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-http://langfuse-web:3000}
+      STORE_MODEL_IN_DB: "false"
+    env_file:
+      # Khoa nha cung cap nam RIENG o day (chmod 600, da gitignore). Chi litellm doc.
+      - path: .llm.env
+        required: true
+    volumes:
+      - ./infra/litellm/config.yaml:/app/config.yaml:ro
+    ports: ["127.0.0.1:28108:4000"]
+    networks: [agents-net, core-net, obs-net, models]
+    mem_limit: 2g
+    depends_on:
+      postgres: {condition: service_healthy}
+      vllm-embedding: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:4000/health/liveliness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  mcp-actions:
+    <<: *b-app
+    build:
+      context: .
+      dockerfile: services/mcp_actions/Dockerfile
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?}
+      # Role agent_app: chi SELECT CRM/ERP/serving va INSERT erp.credit_requests.
+      ACTIONS_DB_DSN: postgresql://agent_app:${APP_DB_PASSWORD:?}@postgres:5432/capstone
+    ports: ["127.0.0.1:28114:8000"]
+    networks: [core-net, agents-net, obs-net]
+    mem_limit: 384m
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck: *b-health
+
+  sandbox-runner:
+    <<: *b-app
+    build:
+      context: .
+      dockerfile: services/sandbox_runner/Dockerfile
+    environment:
+      SANDBOX_TOKEN: ${SANDBOX_TOKEN:?}
+      SANDBOX_IMAGE: ${SANDBOX_IMAGE:-python:3.11-slim}
+      SANDBOX_TIMEOUT_SECONDS: "10"
+      SANDBOX_MEM_LIMIT: 256m
+      SANDBOX_PIDS_LIMIT: "64"
+      # gVisor chi co tren Linux. De trong -> runc + co cung hoa, ghi vao bao cao muc 2.
+      SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-}
+    volumes:
+      # Rui ro da biet: ai chiem runner thi dieu khien duoc Docker host. Chap nhan trong
+      # pham vi lab don nguoi dung vi nguoi goi khong chon duoc image/mount/mang.
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks: [agents-net, sandbox-net, obs-net]
+    mem_limit: 384m
+    user: "0:0"
+    healthcheck: *b-health
+
+  research-agent:
+    <<: *b-app
+    build:
+      context: .
+      dockerfile: services/research_agent/Dockerfile
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?}
+      A2A_TOKEN: ${A2A_TOKEN:?}
+      A2A_PUBLIC_URL: http://127.0.0.1:28111/
+      MCP_KNOWLEDGE_URL: http://mcp-knowledge:8000/mcp
+      LITELLM_BASE_URL: http://litellm:4000
+    ports: ["127.0.0.1:28111:8000"]
+    networks: [agents-net, obs-net]
+    mem_limit: 384m
+    depends_on:
+      litellm: {condition: service_healthy}
+    healthcheck: *b-health
+
+  agent-api:
+    <<: *b-app
+    build:
+      context: .
+      dockerfile: services/agent_api/Dockerfile
+    environment:
+      AGENT_API_EAGER: "1"
+      JWT_SECRET: ${JWT_SECRET:?}
+      ANALYST_PASSWORD: ${ANALYST_PASSWORD:?}
+      VIEWER_PASSWORD: ${VIEWER_PASSWORD:?}
+      # Checkpoint hoi thoai: db `agent`, role `agent_state` (restart van nho).
+      AGENT_DB_DSN: postgresql://agent_state:${AGENT_DB_PASSWORD:?}@postgres:5432/agent
+      LITELLM_BASE_URL: http://litellm:4000
+      SANDBOX_BASE_URL: http://sandbox-runner:8000
+      SANDBOX_TOKEN: ${SANDBOX_TOKEN:?}
+      A2A_BASE_URL: http://research-agent:8000
+      A2A_TOKEN: ${A2A_TOKEN:?}
+      AGENT_MAX_TOKENS: ${AGENT_MAX_TOKENS:-8192}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-http://langfuse-web:3000}
+    ports: ["127.0.0.1:28101:8000"]
+    networks: [core-net, agents-net, obs-net]
+    depends_on:
+      postgres: {condition: service_healthy}
+      litellm: {condition: service_healthy}
+      mcp-actions: {condition: service_healthy}
+      sandbox-runner: {condition: service_healthy}
+      research-agent: {condition: service_healthy}
+    healthcheck: *b-health

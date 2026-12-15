@@ -1,0 +1,11 @@
+{
+  "thread_id": "t-0001",
+  "status": "done",
+  "answer": "Han muc tin dung cua C-1042 la 2.000.000.000 VND (gold_version 7).",
+  "tool_calls": [
+    "read_crm",
+    "query_gold"
+  ],
+  "denied_tools": [],
+  "interrupt": null
+}

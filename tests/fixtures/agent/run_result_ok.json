@@ -1,0 +1,9 @@
+{
+  "exit_code": 0,
+  "timed_out": false,
+  "stdout": "5050\n",
+  "stderr": "",
+  "oom_killed": false,
+  "runtime": "runc",
+  "seconds": 0.84
+}

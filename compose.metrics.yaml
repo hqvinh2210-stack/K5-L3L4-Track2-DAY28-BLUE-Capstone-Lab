@@ -1,0 +1,44 @@
+services:
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports: ["127.0.0.1:28106:9090"]
+    networks: [obs-net, sandbox-net]
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/slo.yaml:/etc/prometheus/slo.yaml:ro
+      - prometheus-data:/prometheus
+    secrets: [pipeline_scrape_token, qdrant_scrape_key]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9090/-/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+  grafana:
+    image: grafana/grafana:12.1.1
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports: ["127.0.0.1:28105:3000"]
+    networks: [obs-net]
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/day28-dashboards:ro
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+secrets:
+  pipeline_scrape_token:
+    environment: PIPELINE_TOKEN
+  qdrant_scrape_key:
+    environment: QDRANT_API_KEY
+
+volumes:
+  prometheus-data:
+  grafana-data:

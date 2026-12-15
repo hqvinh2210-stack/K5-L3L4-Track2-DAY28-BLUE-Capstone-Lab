@@ -1,0 +1,25 @@
+{
+  "name": "research-agent",
+  "description": "Tra cuu chinh sach noi bo",
+  "version": "1.0.0",
+  "supported_interfaces": [
+    {
+      "url": "http://127.0.0.1:28111/",
+      "protocol_binding": "JSONRPC"
+    }
+  ],
+  "skills": [
+    {
+      "id": "policy-research",
+      "name": "Policy research",
+      "description": "Tim va tong hop tai lieu chinh sach",
+      "tags": [
+        "policy"
+      ]
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false
+  }
+}

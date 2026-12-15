@@ -1,0 +1,171 @@
+x-app: &app
+  restart: unless-stopped
+  networks: [core-net, agents-net, obs-net]
+
+x-airflow: &airflow
+  image: apache/airflow:2.11.1-python3.11
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?}
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:?}@postgres/airflow
+    AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_WEB_SECRET:?}
+    AIRFLOW__WEBSERVER__WORKERS: "2"
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    AIRFLOW_UI_PASSWORD: ${AIRFLOW_UI_PASSWORD:?}
+    PIPELINE_TOKEN: ${PIPELINE_TOKEN:?}
+    PIPELINE_LITELLM_KEY: ${PIPELINE_LITELLM_KEY:-}
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags:ro
+    - airflow-logs:/opt/airflow/logs
+  networks: [core-net]
+  mem_limit: 1800m
+  restart: unless-stopped
+
+services:
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_NUM_PARTITIONS: "1"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx600m"
+    volumes: [kafka-data:/var/lib/kafka/data]
+    networks: [core-net]
+    mem_limit: 1200m
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:9092", "--list"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+  connect:
+    image: quay.io/debezium/connect:3.2.0.Final
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: day28-connect
+      CONFIG_STORAGE_TOPIC: day28-connect-config
+      OFFSET_STORAGE_TOPIC: day28-connect-offset
+      STATUS_STORAGE_TOPIC: day28-connect-status
+      CONFIG_STORAGE_REPLICATION_FACTOR: "1"
+      OFFSET_STORAGE_REPLICATION_FACTOR: "1"
+      STATUS_STORAGE_REPLICATION_FACTOR: "1"
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx650m"
+    depends_on:
+      kafka: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+    networks: [core-net]
+    ports: ["127.0.0.1:28115:8083"]
+    mem_limit: 1300m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8083/connectors"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+  register-cdc:
+    build:
+      context: .
+      dockerfile: infra/cdc/Dockerfile
+    environment:
+      CDC_PASSWORD: ${CDC_PASSWORD:?}
+    depends_on:
+      connect: {condition: service_healthy}
+    networks: [core-net]
+    mem_limit: 96m
+  pipeline:
+    <<: *app
+    build:
+      context: .
+      dockerfile: services/pipeline/Dockerfile
+    depends_on:
+      postgres: {condition: service_healthy}
+      minio: {condition: service_healthy}
+      qdrant: {condition: service_started}
+      kafka: {condition: service_healthy}
+      register-cdc: {condition: service_completed_successfully}
+    environment:
+      PIPELINE_TOKEN: ${PIPELINE_TOKEN:?}
+      INGEST_DB_PASSWORD: ${INGEST_DB_PASSWORD:?}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
+      QDRANT_API_KEY: ${QDRANT_API_KEY:?}
+      PIPELINE_LITELLM_KEY: ${PIPELINE_LITELLM_KEY:-}
+    ports: ["127.0.0.1:28116:8000"]
+    mem_limit: 2g
+    healthcheck: &health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 40
+  airflow:
+    <<: *airflow
+    command:
+      - bash
+      - -ec
+      - |
+        airflow db migrate
+        if ! airflow users list --output json | python -c 'import json,sys; sys.exit(not any(row["username"] == "admin" for row in json.load(sys.stdin)))'; then
+          airflow users create --username admin --firstname Day --lastname 28 --role Admin --email admin@example.invalid --password "$$${AIRFLOW_UI_PASSWORD}"
+        fi
+        exec airflow webserver
+    depends_on:
+      postgres: {condition: service_healthy}
+    ports: ["127.0.0.1:28102:8080"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+  airflow-scheduler:
+    <<: *airflow
+    command: ["scheduler"]
+    depends_on:
+      airflow: {condition: service_healthy}
+      pipeline: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8974/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+  mcp-data:
+    <<: *app
+    build:
+      context: .
+      dockerfile: services/mcp_data/Dockerfile
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?}
+      PIPELINE_TOKEN: ${PIPELINE_TOKEN:?}
+      READ_DB_PASSWORD: ${READ_DB_PASSWORD:?}
+    depends_on:
+      pipeline: {condition: service_healthy}
+    ports: ["127.0.0.1:28112:8000"]
+    mem_limit: 384m
+    healthcheck: *health
+  mcp-knowledge:
+    <<: *app
+    build:
+      context: .
+      dockerfile: services/mcp_knowledge/Dockerfile
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?}
+      QDRANT_API_KEY: ${QDRANT_API_KEY:?}
+      PIPELINE_TOKEN: ${PIPELINE_TOKEN:?}
+      KNOWLEDGE_LITELLM_KEY: ${KNOWLEDGE_LITELLM_KEY:-}
+    depends_on:
+      qdrant: {condition: service_started}
+    ports: ["127.0.0.1:28113:8000"]
+    mem_limit: 384m
+    healthcheck: *health
+
+volumes:
+  kafka-data:
+  airflow-logs:

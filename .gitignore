@@ -5,8 +5,10 @@
 *.pem
 *.key
 volumes/
+models/
 .work/
 __pycache__/
 *.pyc
 .venv/
 .DS_Store
+draf/

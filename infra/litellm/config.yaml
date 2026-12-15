@@ -1,0 +1,57 @@
+# LiteLLM gateway - role B.
+# CAM ghi ten model that hoac khoa truc tiep trong file nay: giang vien doi nha cung cap
+# bang bien LLM_MODEL/LLM_API_KEY trong .llm.env.
+
+model_list:
+  - model_name: llm
+    litellm_params:
+      model: os.environ/LLM_MODEL
+      api_key: os.environ/LLM_API_KEY
+      temperature: 0
+    model_info:
+      mode: chat
+      supports_function_calling: true
+      # Model chua co trong bang gia noi bo thi LiteLLM khong ghi chi phi.
+      # Dieu chinh theo bang gia that cua nha cung cap roi ghi vao bao cao muc 8.
+      input_cost_per_token: 0.0000008
+      output_cost_per_token: 0.000004
+
+  - model_name: embed
+    litellm_params:
+      model: openai/embed
+      api_base: os.environ/EMBEDDING_API_BASE
+      api_key: os.environ/EMBEDDING_API_KEY
+    model_info:
+      mode: embedding
+      output_vector_size: 384
+      input_cost_per_token: 0
+      output_cost_per_token: 0
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/LITELLM_DATABASE_URL
+
+litellm_settings:
+  drop_params: true
+  request_timeout: 120
+  # prometheus: /metrics/ (co dau / cuoi, khong co se tra 307)
+  # langfuse: bat that o spec 07
+  callbacks: ["prometheus"]
+  success_callback: ["prometheus", "langfuse"]
+  failure_callback: ["prometheus", "langfuse"]
+
+# Ba MCP server dung sau MOT endpoint /mcp. JWT nguoi dung duoc chuyen tiep bang
+# header x-mcp-<server>-authorization; MOI server tu kiem lai (hai lop phan quyen).
+mcp_servers:
+  data:
+    url: http://mcp-data:8000/mcp
+    transport: http
+    auth_type: none
+  knowledge:
+    url: http://mcp-knowledge:8000/mcp
+    transport: http
+    auth_type: none
+  actions:
+    url: http://mcp-actions:8000/mcp
+    transport: http
+    auth_type: none
