@@ -104,18 +104,26 @@ def index(lake: Lake) -> tuple[bool, int]:
     points = []
     for start in range(0, len(documents), 16):
         batch = documents[start : start + 16]
-        vectors = embed_texts([f"{d.title}\n{d.content}" for d in batch], "PIPELINE_LITELLM_KEY")
-        for doc, vector in zip(batch, vectors, strict=True):
+        # Model embedding dung mean pooling nen van ban cang dai thi tin hieu cua tieu de
+        # cang bi pha loang: tai lieu ngan khong lien quan co the xep tren tai lieu dung.
+        # Vi vay moi tai lieu luu hai vector cung payload: mot cho tieu de + noi dung,
+        # mot chi cho tieu de. search_documents gop lai va lay diem cao nhat theo doc_id.
+        toan_van = embed_texts([f"{d.title}\n{d.content}" for d in batch], "PIPELINE_LITELLM_KEY")
+        chi_tieu_de = embed_texts([d.title for d in batch], "PIPELINE_LITELLM_KEY")
+        for doc, vector, vector_tieu_de in zip(batch, toan_van, chi_tieu_de, strict=True):
             payload = Document(
                 doc_id=doc.id,
                 title=doc.title,
                 content=doc.content,
                 category=doc.category,
                 min_role=doc.min_role,
+            ).model_dump(mode="json")
+            points.append(
+                models.PointStruct(id=point_id(doc.id), vector=vector, payload=payload)
             )
             points.append(
                 models.PointStruct(
-                    id=point_id(doc.id), vector=vector, payload=payload.model_dump(mode="json")
+                    id=point_id(doc.id + "#title"), vector=vector_tieu_de, payload=payload
                 )
             )
     client = qdrant()
@@ -140,5 +148,5 @@ def index(lake: Lake) -> tuple[bool, int]:
         )
     finally:
         client.close()
-    lake.put(INDEXED, {"bronze_version": version, "rows": len(points)})
-    return True, len(points)
+    lake.put(INDEXED, {"bronze_version": version, "rows": len(documents)})
+    return True, len(documents)

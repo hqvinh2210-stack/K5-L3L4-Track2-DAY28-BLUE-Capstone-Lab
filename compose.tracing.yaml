@@ -74,6 +74,9 @@ services:
       <<: *langfuse-env
       NEXTAUTH_URL: http://127.0.0.1:28109
       NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:?}
+      # Next.js standalone mac dinh chi bind DUNG MOT IP (IP cua mang dau tien), nen
+      # healthcheck tren 127.0.0.1 va loi goi tu core-net deu bi "connection refused".
+      HOSTNAME: 0.0.0.0
       AUTH_DISABLE_SIGNUP: "true"
       # Khoi tao khong-bam-tay: org, project va CAP KHOA theo bien moi truong.
       LANGFUSE_INIT_ORG_ID: vin-day28

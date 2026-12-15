@@ -77,7 +77,8 @@ def test_document_index_enforces_roles_and_removes_deleted_points(
         visible = client.query_points(
             COLLECTION, query=vector, query_filter=document_filter("viewer")
         ).points
-        assert [point.payload["doc_id"] for point in visible] == [public["id"]]
+        # Moi tai lieu co hai diem (toan van va chi tieu de) nen gop trung theo doc_id.
+        assert sorted({point.payload["doc_id"] for point in visible}) == [public["id"]]
         by_id, _ = client.scroll(
             COLLECTION, scroll_filter=document_filter("viewer", doc_id=private["id"])
         )

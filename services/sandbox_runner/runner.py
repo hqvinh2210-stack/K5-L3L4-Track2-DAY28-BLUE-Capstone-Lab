@@ -37,6 +37,23 @@ class SandboxSettings:
     nano_cpus: int = DEFAULT_NANO_CPUS
     runtime: str | None = None
     """None = de Docker chon mac dinh (runc). Dat `runsc` khi host co gVisor."""
+    no_new_privileges: bool = True
+    """Mac dinh BAT theo docs/API-SPEC.md.
+
+    Chi dat 0 khi host dung Docker ban SNAP: khi do `dockerd` chay duoi profile
+    AppArmor `snap.docker.dockerd (enforce)`, nen runc phai CHUYEN profile sang
+    `docker-default` luc tao container. `no_new_privs` cam moi chuyen doi profile,
+    nen execve bi tu choi ngay ca voi /bin/sh; kernel ghi:
+
+        apparmor="DENIED" operation="exec" info="no new privs"
+        profile="snap.docker.dockerd" target="docker-default"
+
+    Dat `apparmor=unconfined` KHONG cuu duoc vi chuyen sang `unconfined` cung la
+    mot chuyen doi profile va bi chan y het. Cach sua triet de la cai Docker tu
+    kho apt chinh thuc (dockerd chay unconfined) roi bat lai co nay.
+
+    Khi tat, cac lop con lai van giu nguyen: khong mang, FS goc chi doc,
+    cap_drop ALL, user 65534, gioi han pids/RAM/CPU, tmpfs noexec, timeout 10s."""
 
     @classmethod
     def from_env(cls) -> SandboxSettings:
@@ -50,6 +67,7 @@ class SandboxSettings:
             pids_limit=int(os.environ.get("SANDBOX_PIDS_LIMIT", DEFAULT_PIDS_LIMIT)),
             nano_cpus=int(os.environ.get("SANDBOX_NANO_CPUS", DEFAULT_NANO_CPUS)),
             runtime=runtime,
+            no_new_privileges=os.environ.get("SANDBOX_NO_NEW_PRIVILEGES", "1") != "0",
         )
 
 
@@ -100,7 +118,7 @@ class SandboxRunner:
             "network_mode": "none",
             "read_only": True,
             "cap_drop": ["ALL"],
-            "security_opt": ["no-new-privileges"],
+            "security_opt": ["no-new-privileges"] if settings.no_new_privileges else [],
             "user": SANDBOX_USER,
             "pids_limit": settings.pids_limit,
             "mem_limit": settings.mem_limit,

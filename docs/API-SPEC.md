@@ -54,7 +54,7 @@ Docstring mỗi tool là hợp đồng với mô hình: viết rõ khi nào dùn
 
 ## sandbox-runner (nội bộ, bearer `SANDBOX_TOKEN`)
 
-`POST /run {code}` (1..8000 ký tự) -> `{exit_code, timed_out, stdout, stderr, oom_killed, runtime, seconds}`; `GET /probe`. Container tạm mỗi lần: image cố định, **không mạng**, FS gốc chỉ đọc, `cap_drop=ALL`, `no-new-privileges`, user 65534, giới hạn pids/RAM/CPU, tmpfs `/tmp` không exec, timeout ~10 s, luôn xóa sau khi chạy. Người gọi **không** chọn được image, mount, mạng. Runtime: gVisor `runsc` nếu máy hỗ trợ (Linux), nếu không `runc` + đủ cờ trên và **ghi rõ trong báo cáo** (xem [TROUBLESHOOTING](../TROUBLESHOOTING.md)).
+`POST /run {code}` (1..8000 ký tự) -> `{exit_code, timed_out, stdout, stderr, oom_killed, runtime, seconds}`; `GET /probe`. Container tạm mỗi lần: image cố định, **không mạng**, FS gốc chỉ đọc, `cap_drop=ALL`, `no-new-privileges`, user 65534, giới hạn pids/RAM/CPU, tmpfs `/tmp` không exec, timeout ~10 s, luôn xóa sau khi chạy. Người gọi **không** chọn được image, mount, mạng. Runtime: gVisor `runsc` nếu máy hỗ trợ (Linux), nếu không `runc` + đủ cờ trên và **ghi rõ trong báo cáo**. Riêng `no-new-privileges` có công tắc vận hành `SANDBOX_NO_NEW_PRIVILEGES` (mặc định `1`); chỉ đặt `0` trên host dùng Docker bản snap, nơi AppArmor chặn `execve` vì không chuyển được profile (xem [TROUBLESHOOTING](../TROUBLESHOOTING.md)).
 
 ## research-agent (A2A, 28111)
 

@@ -1,8 +1,14 @@
-"""Lay va goi cong cu MCP qua MOT endpoint /mcp cua LiteLLM.
+"""Lay va goi cong cu MCP TRUC TIEP tren tung MCP server.
 
 - Danh sach cong cu duoc cache THEO VAI TRO, TTL ~5 phut.
-- Moi request gan JWT NGUOI DUNG (header chuyen tiep cua gateway) va traceparent.
+- Moi request gan JWT NGUOI DUNG o `Authorization` va traceparent.
 - Loi cua MCP duoc nem len de agent bao that, khong tra ket qua rong gia vo thanh cong.
+
+Vi sao KHONG di qua /mcp cua LiteLLM: LiteLLM 1.111 khong gui bat ky credential nao
+cua client o chang `initialize`, nen mcp-data/mcp-knowledge (phan quyen o lop 1 bang
+JWT trong `Authorization`) luon tra 401 va danh sach cong cu rong. Dua JWT nguoi dung
+di thang giu nguyen HAI LOP phan quyen va ma tran quyen. LiteLLM van la gateway cho
+alias `llm`/`embed` (ngan sach, chi phi, Langfuse).
 """
 
 from __future__ import annotations
@@ -29,13 +35,28 @@ SERVER_OF_TOOL: Final[dict[str, str]] = {
 }
 
 
+def mcp_base_url(server: str) -> str:
+    """URL /mcp cua mot MCP server. Doi duoc bang env de test/chay cuc bo."""
+    bien = f"MCP_{server.upper()}_URL"
+    return os.environ.get(bien, f"http://mcp-{server}:8000/mcp").rstrip("/")
+
+
+def base_url_of_tool(tool: str) -> str:
+    """URL MCP server so huu `tool`. Tool la -> ValueError."""
+    server = SERVER_OF_TOOL.get(tool)
+    if server is None:
+        raise ValueError(f"Cong cu khong thuoc MCP: {tool}")
+    return mcp_base_url(server)
+
+
 def forward_headers(user_token: str, traceparent: str | None = None) -> dict[str, str]:
-    """Header chuyen tiep JWT nguoi dung toi tung MCP server + traceparent de noi trace."""
+    """JWT nguoi dung o `Authorization` (lop 1 cua MCP server doc o day) va cung
+    gui kem `x-mcp-<server>-authorization` cho lop 2 cua mcp-actions."""
     headers = {
         f"x-mcp-{server}-authorization": f"Bearer {user_token}"
         for server in sorted(set(SERVER_OF_TOOL.values()))
     }
-    headers["Authorization"] = f"Bearer {os.environ.get('LITELLM_KEY_AGENT_API', '')}"
+    headers["Authorization"] = f"Bearer {user_token}"
     headers["traceparent"] = traceparent or new_traceparent()
     return headers
 

@@ -31,18 +31,24 @@ def search_documents(
         if not client.collection_exists(COLLECTION):
             raise ToolError("Policy collection has not been indexed")
         vector = embed_texts([query], "KNOWLEDGE_LITELLM_KEY")[0]
+        # Moi tai lieu co hai diem trong Qdrant (toan van va chi tieu de), nen phai lay
+        # du roi gop lai theo doc_id, giu diem cao nhat, truoc khi cat con top_k.
         hits = client.query_points(
             COLLECTION,
             query=vector,
             query_filter=document_filter(role, category),
-            limit=top_k,
+            limit=top_k * 2,
             with_payload=True,
         ).points
     finally:
         client.close()
-    results = [
-        DocumentHit.model_validate((hit.payload or {}) | {"score": hit.score}) for hit in hits
-    ]
+    tot_nhat: dict[str, DocumentHit] = {}
+    for hit in hits:
+        ban_ghi = DocumentHit.model_validate((hit.payload or {}) | {"score": hit.score})
+        cu = tot_nhat.get(ban_ghi.doc_id)
+        if cu is None or ban_ghi.score > cu.score:
+            tot_nhat[ban_ghi.doc_id] = ban_ghi
+    results = sorted(tot_nhat.values(), key=lambda h: h.score, reverse=True)[:top_k]
     complete("search_documents")
     return results
 

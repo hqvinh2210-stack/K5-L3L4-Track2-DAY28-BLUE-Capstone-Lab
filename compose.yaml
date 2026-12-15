@@ -58,6 +58,7 @@ services:
       HF_HUB_OFFLINE: "1"
       TRANSFORMERS_OFFLINE: "1"
       VLLM_CPU_KVCACHE_SPACE: "1"
+      VLLM_ALLOW_LONG_MAX_MODEL_LEN: "1"
     volumes: ["./models/embed:/model:ro"]
     networks: [models]
     mem_limit: 5g

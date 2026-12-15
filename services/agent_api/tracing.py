@@ -41,6 +41,9 @@ def trace_metadata(claims: Claims, thread_key: str, kind: str) -> dict[str, Any]
     thread_key da la bam cua (sub, thread_id) nen khong lo ra id hoi thoai tho.
     """
     return {
+        # `run_name` cua LangChain KHONG tro thanh ten trace tren Langfuse: ten trace
+        # phai dat bang `langfuse_trace_name`, nguoc lai trace vao voi ten rong.
+        "langfuse_trace_name": TRACE_NAME,
         "langfuse_user_id": claims.sub,
         "langfuse_session_id": thread_key,
         "langfuse_tags": [f"role:{claims.role}", f"kind:{kind}"],
