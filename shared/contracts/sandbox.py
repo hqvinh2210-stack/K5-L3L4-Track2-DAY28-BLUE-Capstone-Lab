@@ -1,6 +1,6 @@
 """Hop dong cua sandbox-runner. Nguon su that: docs/API-SPEC.md muc "sandbox-runner"."""
 
-from pydantic import Field
+from pydantic import ConfigDict, Field
 
 from shared.contracts.base import Contract
 
@@ -14,6 +14,11 @@ class RunRequest(Contract):
 
 
 class RunResult(Contract):
+    """stdout/stderr giu NGUYEN VAN ket qua chuong trinh: khong cat khoang trang,
+    neu khong se mat dau xuong dong cuoi va test so sanh ket qua se sai."""
+
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=False)
+
     exit_code: int
     timed_out: bool
     stdout: str
