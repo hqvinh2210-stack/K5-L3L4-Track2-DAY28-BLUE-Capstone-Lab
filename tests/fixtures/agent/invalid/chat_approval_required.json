@@ -1,0 +1,16 @@
+{
+  "thread_id": "t-0002",
+  "status": "approval_required",
+  "answer": "",
+  "tool_calls": [
+    "read_crm"
+  ],
+  "denied_tools": [],
+  "interrupt": {
+    "action": "create_credit_request",
+    "account_id": "X-1042",
+    "requested_vnd": 3000000000,
+    "reason": "Khach da thanh toan 12 don trong 90 ngay",
+    "message": "Can nguoi co quyen duyet truoc khi ghi vao ERP."
+  }
+}

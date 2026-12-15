@@ -1,0 +1,11 @@
+{
+  "name": "research-agent",
+  "description": "Tra cuu chinh sach noi bo",
+  "url": "http://127.0.0.1:28111/",
+  "version": "1.0.0",
+  "skills": [],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false
+  }
+}

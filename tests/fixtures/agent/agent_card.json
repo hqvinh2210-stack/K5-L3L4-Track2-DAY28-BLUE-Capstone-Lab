@@ -1,0 +1,17 @@
+{
+  "name": "research-agent",
+  "description": "Tra cuu chinh sach noi bo",
+  "url": "http://127.0.0.1:28111/",
+  "version": "1.0.0",
+  "skills": [
+    {
+      "id": "policy-research",
+      "name": "Policy research",
+      "description": "Tim va tong hop tai lieu chinh sach"
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false
+  }
+}
