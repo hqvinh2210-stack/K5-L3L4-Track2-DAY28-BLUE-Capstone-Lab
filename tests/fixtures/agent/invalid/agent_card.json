@@ -1,8 +1,13 @@
 {
   "name": "research-agent",
   "description": "Tra cuu chinh sach noi bo",
-  "url": "http://127.0.0.1:28111/",
   "version": "1.0.0",
+  "supported_interfaces": [
+    {
+      "url": "http://127.0.0.1:28111/",
+      "protocol_binding": "JSONRPC"
+    }
+  ],
   "skills": [],
   "capabilities": {
     "streaming": false,

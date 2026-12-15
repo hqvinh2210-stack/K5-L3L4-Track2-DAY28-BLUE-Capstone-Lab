@@ -38,3 +38,7 @@ pythonpath = ["."]
 [[tool.mypy.overrides]]
 module = ["docker", "docker.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["google.protobuf.*", "a2a.*", "httpx2.*"]
+ignore_missing_imports = true
