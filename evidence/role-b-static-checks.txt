@@ -1,0 +1,33 @@
+# Bang chung kiem tra tinh (vai B) - chi la ket qua chay that, khong phai so bia
+# Thoi diem: 2026-12-15T16:35:22+07:00
+# Luu y: day KHONG phai bang chung CP1-CP7; nhung muc do can make up && make test.
+
+$ git log --oneline -8
+0d745bc test(acceptance): bo chay make test va nam case chap nhan cua role B
+752b284 fix(trace): ghim langfuse==5.3.0 dung ban da chay test
+2b2850d feat(trace): Langfuse tu khoi tao va trace agent khong lam hong duong chay chinh
+852187d Merge nhanh agent-stack cua role A va noi voi phan cua role B
+d9a4322 feat(agent-api): endpoint, duyet nguoi, bo nho va cong cu loc theo vai tro
+1e686e4 feat: triển khai nền tảng dữ liệu vai A
+9408e73 feat(research-agent): tac vu A2A tra loi co trich nguon, khong bao gio treo
+6fdfc95 feat(sandbox): container tam cung hoa cho run_python
+
+$ ruff check . && ruff format --check .
+All checks passed!
+104 files already formatted
+
+$ JWT_SECRET=<test> mypy
+Success: no issues found in 68 source files
+
+$ python -m pytest -q
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+204 passed, 10 skipped, 73 warnings in 4.59s
+
+$ docker compose -f ... config --services (5 file)
+agent-api airflow airflow-scheduler clickhouse connect grafana kafka langfuse-web langfuse-worker litellm mcp-actions mcp-data mcp-knowledge minio pipeline postgres prometheus qdrant redis register-cdc research-agent sandbox-runner vllm-embedding 
+
+$ python -m tests.acceptance.runner (chua co stack -> case live skip)
+== Case chap nhan tren stack that ==
+ssssssssss                                                               [100%]
+10 skipped in 0.02s
+exit=0
