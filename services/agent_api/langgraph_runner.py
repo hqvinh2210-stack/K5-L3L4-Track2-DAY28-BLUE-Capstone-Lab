@@ -1,0 +1,119 @@
+"""Runner that: LangChain create_agent + checkpoint Postgres + interrupt duyet nguoi."""
+
+from __future__ import annotations
+
+import os
+from typing import Any
+
+from services.agent_api.agent import build_agent, denied_tool_names
+from services.agent_api.mcp_client import short_name
+from services.agent_api.runner import AgentRunner, AgentTurn
+from shared.contracts.chat import Interrupt, ThreadInfo
+from shared.contracts.identity import Claims
+
+NHAC_TONG_HOP = "Hay tong hop ket qua cong cu o tren thanh cau tra loi tieng Viet cho nguoi dung."
+
+
+def extract_tool_calls(messages: list[Any]) -> list[str]:
+    """Ten NGAN cua cong cu da goi, giu thu tu, bo trung lien tiep."""
+    ten: list[str] = []
+    for message in messages:
+        for call in getattr(message, "tool_calls", []) or []:
+            goi = short_name(str(call.get("name", "")))
+            if goi and (not ten or ten[-1] != goi):
+                ten.append(goi)
+    return ten
+
+
+def extract_answer(messages: list[Any]) -> str:
+    for message in reversed(messages):
+        if getattr(message, "type", "") == "ai" and not getattr(message, "tool_calls", None):
+            noi_dung = getattr(message, "content", "")
+            if isinstance(noi_dung, str) and noi_dung.strip():
+                return noi_dung.strip()
+    return ""
+
+
+def extract_interrupt(state: dict[str, Any]) -> Interrupt | None:
+    ngat = state.get("__interrupt__") or []
+    for item in ngat:
+        gia_tri = getattr(item, "value", item)
+        if isinstance(gia_tri, dict) and gia_tri.get("action"):
+            return Interrupt.model_validate(gia_tri)
+    return None
+
+
+class LangGraphAgentRunner(AgentRunner):
+    """Mot agent moi cho moi luot (cong cu phu thuoc vai tro), checkpoint dung chung."""
+
+    def __init__(self, checkpointer: Any | None = None, tools_factory: Any | None = None) -> None:
+        self._checkpointer = checkpointer
+        self._tools_factory = tools_factory
+
+    def _graph(self, claims: Claims, thread_key: str) -> Any:
+        tools = self._tools_factory(claims, thread_key) if self._tools_factory else []
+        return build_agent(tools=tools, checkpointer=self._checkpointer)
+
+    async def invoke(self, claims: Claims, thread_key: str, message: str) -> AgentTurn:
+        graph = self._graph(claims, thread_key)
+        config = {"configurable": {"thread_id": thread_key}}
+        state = await graph.ainvoke({"messages": [("user", message)]}, config=config)
+        return self._to_turn(claims, graph, config, state)
+
+    async def resume(self, claims: Claims, thread_key: str, approve: bool) -> AgentTurn:
+        from langgraph.types import Command
+
+        graph = self._graph(claims, thread_key)
+        config = {"configurable": {"thread_id": thread_key}}
+        state = await graph.ainvoke(
+            Command(resume={"approved": approve, "by": claims.sub}), config=config
+        )
+        return self._to_turn(claims, graph, config, state)
+
+    def _to_turn(
+        self, claims: Claims, graph: Any, config: dict[str, Any], state: dict[str, Any]
+    ) -> AgentTurn:
+        ngat = extract_interrupt(state)
+        if ngat is not None:
+            return AgentTurn(
+                answer="",
+                tool_calls=extract_tool_calls(state.get("messages", [])),
+                denied_tools=denied_tool_names(claims.role),
+                interrupt=ngat,
+            )
+
+        messages = list(state.get("messages", []))
+        answer = extract_answer(messages)
+        if not answer:
+            # Mo hinh dung het token cho suy luan an -> nhac tong hop DUNG MOT LAN.
+            state = graph.invoke({"messages": [("user", NHAC_TONG_HOP)]}, config=config)
+            messages = list(state.get("messages", []))
+            answer = extract_answer(messages)
+        return AgentTurn(
+            answer=answer,
+            tool_calls=extract_tool_calls(messages),
+            denied_tools=denied_tool_names(claims.role),
+        )
+
+    async def thread_info(self, thread_key: str) -> ThreadInfo | None:
+        if self._checkpointer is None:
+            return None
+        config = {"configurable": {"thread_id": thread_key}}
+        diem = self._checkpointer.get_tuple(config)
+        if diem is None:
+            return None
+        messages = diem.checkpoint.get("channel_values", {}).get("messages", [])
+        return ThreadInfo(
+            thread_id=thread_key.split(":", 1)[-1],
+            messages=len(messages),
+            checkpoint_id=str(diem.config["configurable"].get("checkpoint_id", "")),
+            last=[str(getattr(m, "content", ""))[:200] for m in messages[-3:]],
+        )
+
+
+def build_default_runner() -> LangGraphAgentRunner:  # pragma: no cover - can DB that
+    from services.agent_api.memory import build_checkpointer
+
+    if os.environ.get("AGENT_DB_DSN"):
+        return LangGraphAgentRunner(checkpointer=build_checkpointer())
+    return LangGraphAgentRunner()
