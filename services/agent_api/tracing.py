@@ -14,6 +14,8 @@ from shared.contracts.identity import Claims
 
 PUBLIC_KEY = "LANGFUSE_PUBLIC_KEY"
 SECRET_KEY = "LANGFUSE_SECRET_KEY"
+# Ten trace la HOP DONG: bo test cua ca hai vai tim trace ten nay.
+TRACE_NAME = "agent-chat"
 
 
 def tracing_enabled(env: Mapping[str, str] | None = None) -> bool:
@@ -53,7 +55,10 @@ def run_config(
     env: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Config cho graph.ainvoke: thread_id cho checkpoint, callback cho trace."""
-    config: dict[str, Any] = {"configurable": {"thread_id": thread_key}}
+    config: dict[str, Any] = {
+        "configurable": {"thread_id": thread_key},
+        "run_name": TRACE_NAME,
+    }
     callbacks = build_callbacks(env)
     if callbacks:
         config["callbacks"] = callbacks
@@ -74,6 +79,7 @@ def flush(env: Mapping[str, str] | None = None) -> None:
 
 
 __all__ = [
+    "TRACE_NAME",
     "build_callbacks",
     "flush",
     "run_config",

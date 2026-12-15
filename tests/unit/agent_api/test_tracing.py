@@ -23,7 +23,8 @@ def test_chua_cau_hinh_thi_khong_co_callback_va_khong_no() -> None:
     assert tracing.build_callbacks({}) == []
     config = tracing.run_config(CLAIMS, "thread-abc", "chat", {})
     # Van phai co thread_id, neu khong thi mat bo nho hoi thoai.
-    assert config == {"configurable": {"thread_id": "thread-abc"}}
+    assert config["configurable"] == {"thread_id": "thread-abc"}
+    assert config["run_name"] == "agent-chat"
     assert "callbacks" not in config
 
 
@@ -32,6 +33,8 @@ def test_co_khoa_thi_gan_callback_va_nhan_dien_phien() -> None:
     config = tracing.run_config(CLAIMS, "thread-abc", "chat", env)
 
     assert len(config["callbacks"]) == 1
+    # sessionId ma bo test cua ca hai vai tra cuu: "<sub>:<thread_id>".
+    assert config["run_name"] == "agent-chat"
     assert config["configurable"]["thread_id"] == "thread-abc"
     assert config["metadata"]["langfuse_user_id"] == "an.nguyen"
     assert config["metadata"]["langfuse_session_id"] == "thread-abc"

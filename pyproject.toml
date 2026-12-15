@@ -69,6 +69,9 @@ files = [
     "tests/unit/sandbox_runner",
     "tests/unit/scripts",
     "tests/unit/shared",
+    "tests/support/client.py",
+    "tests/acceptance/test_agent.py",
+    "tests/acceptance/runner.py",
 ]
 
 [[tool.mypy.overrides]]
@@ -90,5 +93,11 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 # Ha tang MCP cua role A: A tu kiem bang bo lenh trong docs/ROLE-A-HANDOFF.md.
 module = ["shared.role_a.*"]
+ignore_errors = true
+follow_imports = "skip"
+
+[[tool.mypy.overrides]]
+# Script tien ich cua role A duoc tai su dung trong bo test chap nhan cua B.
+module = ["scripts.verify", "scripts.init_env", "tests.support.truth"]
 ignore_errors = true
 follow_imports = "skip"
