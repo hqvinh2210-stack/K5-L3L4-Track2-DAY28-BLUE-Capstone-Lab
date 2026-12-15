@@ -114,7 +114,7 @@ services:
       - |
         airflow db migrate
         if ! airflow users list --output json | python -c 'import json,sys; sys.exit(not any(row["username"] == "admin" for row in json.load(sys.stdin)))'; then
-          airflow users create --username admin --firstname Day --lastname 28 --role Admin --email admin@example.invalid --password "$$${AIRFLOW_UI_PASSWORD}"
+          airflow users create --username admin --firstname Day --lastname 28 --role Admin --email admin@example.invalid --password "$${AIRFLOW_UI_PASSWORD}"
         fi
         exec airflow webserver
     depends_on:

@@ -6,10 +6,14 @@ research-agent khong co va khong duoc cap cong cu ghi (create_credit_request).
 
 from __future__ import annotations
 
+from typing import Any
+from uuid import uuid4
+
+from a2a.helpers.proto_helpers import new_task, new_task_from_user_message
 from a2a.server.agent_execution import AgentExecutor, RequestContext
 from a2a.server.events import EventQueue
 from a2a.server.tasks import TaskUpdater
-from a2a.types import Part
+from a2a.types import Part, TaskState
 
 from services.research_agent.knowledge import DEFAULT_TOP_K, DocumentSearch, FoundDocument
 from services.research_agent.metrics import A2A_TASKS
@@ -40,10 +44,27 @@ class PolicyResearchExecutor(AgentExecutor):
         # task_id/context_id do framework dat; ep kieu de mypy strict khong phai doan.
         return TaskUpdater(event_queue, context.task_id or "", context.context_id or "")
 
+    @staticmethod
+    def _new_task(context: RequestContext) -> Any:
+        """Task ban dau. Uu tien dung message cua nguoi dung; neu khong co thi dung
+        task_id/context_id san co, de executor khong phu thuoc hinh dang day du cua context."""
+        message = getattr(context, "message", None)
+        if message is not None:
+            return new_task_from_user_message(message)
+        return new_task(
+            context.task_id or str(uuid4()),
+            context.context_id or str(uuid4()),
+            TaskState.TASK_STATE_SUBMITTED,
+        )
+
     async def execute(self, context: RequestContext, event_queue: EventQueue) -> None:
-        updater = self._updater(context, event_queue)
-        if context.current_task is None:
-            await updater.submit()
+        # a2a-sdk 1.x: phai enqueue Task TRUOC moi duoc phat TaskStatusUpdateEvent,
+        # khong thi server tra -32006 INVALID_AGENT_RESPONSE.
+        task = context.current_task
+        if task is None:
+            task = self._new_task(context)
+            await event_queue.enqueue_event(task)
+        updater = TaskUpdater(event_queue, task.id, task.context_id)
 
         try:
             await updater.start_work(updater.new_agent_message([text_part("Dang tim tai lieu")]))

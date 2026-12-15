@@ -8,7 +8,7 @@ Bang checkpoint do B quan ly bang migration rieng, khong nhet vao script init cu
 from __future__ import annotations
 
 import os
-from typing import Any
+from typing import Any, Final
 
 
 def thread_key(sub: str, thread_id: str) -> str:
@@ -30,9 +30,42 @@ def checkpointer_dsn() -> str:
     return dsn
 
 
-def build_checkpointer() -> Any:
-    """PostgresSaver that. Goi `.setup()` mot lan de tao bang checkpoint."""
-    from langgraph.checkpoint.postgres import PostgresSaver
+PSYCOPG_KWARGS: Final[dict[str, Any]] = {"autocommit": True, "prepare_threshold": 0}
+"""langgraph-checkpoint-postgres yeu cau autocommit + khong prepare; row_factory them sau."""
 
-    saver = PostgresSaver.from_conn_string(checkpointer_dsn())
-    return saver
+
+def setup_checkpoint_tables() -> None:
+    """Tao bang checkpoint MOT LAN bang ket noi DONG BO.
+
+    Tach khoi `build_checkpointer` vi ban async cua `setup()` can event loop, con buoc
+    nay chi can chay mot lan luc khoi dong va an toan khi goi lai (idempotent).
+    """
+    from langgraph.checkpoint.postgres import PostgresSaver
+    from psycopg import Connection
+    from psycopg.rows import dict_row
+
+    with Connection.connect(
+        checkpointer_dsn(), row_factory=dict_row, **PSYCOPG_KWARGS
+    ) as conn:
+        PostgresSaver(conn).setup()
+
+
+def build_checkpointer() -> tuple[Any, Any]:
+    """`(saver, pool)`: AsyncPostgresSaver tren AsyncConnectionPool.
+
+    PHAI goi TRONG event loop dang chay: `AsyncPostgresSaver.__init__` tu goi
+    `asyncio.get_running_loop()`. Graph chay bang `ainvoke` nen checkpointer phai la
+    ban async - ban dong bo khong cai `aget_tuple`.
+    """
+    from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+    from psycopg.rows import dict_row
+    from psycopg_pool import AsyncConnectionPool
+
+    pool = AsyncConnectionPool(
+        conninfo=checkpointer_dsn(),
+        min_size=1,
+        max_size=5,
+        open=False,
+        kwargs={"row_factory": dict_row, **PSYCOPG_KWARGS},
+    )
+    return AsyncPostgresSaver(pool), pool

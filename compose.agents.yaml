@@ -47,7 +47,7 @@ services:
       postgres: {condition: service_healthy}
       vllm-embedding: {condition: service_healthy}
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:4000/health/liveliness || exit 1"]
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=3)"]
       interval: 10s
       timeout: 5s
       retries: 20
@@ -82,6 +82,11 @@ services:
       SANDBOX_PIDS_LIMIT: "64"
       # gVisor chi co tren Linux. De trong -> runc + co cung hoa, ghi vao bao cao muc 2.
       SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-}
+      # Mac dinh "1": bat no-new-privileges dung theo docs/API-SPEC.md.
+      # Chi dat "0" tren host dung Docker ban snap, noi `no_new_privs` chan runc
+      # chuyen profile AppArmor snap.docker.dockerd -> docker-default khien moi
+      # execve bi tu choi (xem TROUBLESHOOTING.md). Cac lop cung hoa khac giu nguyen.
+      SANDBOX_NO_NEW_PRIVILEGES: ${SANDBOX_NO_NEW_PRIVILEGES:-1}
     volumes:
       # Rui ro da biet: ai chiem runner thi dieu khien duoc Docker host. Chap nhan trong
       # pham vi lab don nguoi dung vi nguoi goi khong chon duoc image/mount/mang.

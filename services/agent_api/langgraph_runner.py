@@ -51,6 +51,10 @@ class LangGraphAgentRunner(AgentRunner):
         self._checkpointer = checkpointer
         self._tools_factory = tools_factory
 
+    def set_checkpointer(self, checkpointer: Any) -> None:
+        """Gan checkpointer sau khi dung: ban async chi dung duoc trong event loop."""
+        self._checkpointer = checkpointer
+
     def _graph(self, claims: Claims, thread_key: str) -> Any:
         tools = self._tools_factory(claims, thread_key) if self._tools_factory else []
         return build_agent(tools=tools, checkpointer=self._checkpointer)
@@ -104,7 +108,8 @@ class LangGraphAgentRunner(AgentRunner):
         if self._checkpointer is None:
             return None
         config = {"configurable": {"thread_id": thread_key}}
-        diem = self._checkpointer.get_tuple(config)
+        # Checkpointer la ban async (xem memory.build_checkpointer): phai dung aget_tuple.
+        diem = await self._checkpointer.aget_tuple(config)
         if diem is None:
             return None
         messages = diem.checkpoint.get("channel_values", {}).get("messages", [])
@@ -120,5 +125,6 @@ def build_default_runner() -> LangGraphAgentRunner:  # pragma: no cover - can DB
     from services.agent_api.memory import build_checkpointer
 
     if os.environ.get("AGENT_DB_DSN"):
-        return LangGraphAgentRunner(checkpointer=build_checkpointer())
+        saver, _pool = build_checkpointer()  # chi dung duoc khi da o trong event loop
+        return LangGraphAgentRunner(checkpointer=saver)
     return LangGraphAgentRunner()
