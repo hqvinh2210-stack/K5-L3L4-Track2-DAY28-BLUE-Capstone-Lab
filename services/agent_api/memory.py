@@ -44,9 +44,7 @@ def setup_checkpoint_tables() -> None:
     from psycopg import Connection
     from psycopg.rows import dict_row
 
-    with Connection.connect(
-        checkpointer_dsn(), row_factory=dict_row, **PSYCOPG_KWARGS
-    ) as conn:
+    with Connection.connect(checkpointer_dsn(), row_factory=dict_row, **PSYCOPG_KWARGS) as conn:
         PostgresSaver(conn).setup()
 
 
@@ -58,10 +56,11 @@ def build_checkpointer() -> tuple[Any, Any]:
     ban async - ban dong bo khong cai `aget_tuple`.
     """
     from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+    from psycopg import AsyncConnection
     from psycopg.rows import dict_row
     from psycopg_pool import AsyncConnectionPool
 
-    pool = AsyncConnectionPool(
+    pool: AsyncConnectionPool[AsyncConnection[dict[str, Any]]] = AsyncConnectionPool(
         conninfo=checkpointer_dsn(),
         min_size=1,
         max_size=5,

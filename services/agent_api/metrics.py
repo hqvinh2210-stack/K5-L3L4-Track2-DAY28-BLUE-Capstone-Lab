@@ -12,6 +12,8 @@ AGENT_CHATS = Counter(
     labelnames=("outcome",),
     registry=REGISTRY,
 )
+for outcome in ("done", "approval_required", "error"):
+    AGENT_CHATS.labels(outcome=outcome)
 
 AGENT_CHAT_SECONDS = Histogram(
     "day28_agent_chat_seconds",

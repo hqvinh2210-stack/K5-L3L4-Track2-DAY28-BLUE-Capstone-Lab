@@ -1,0 +1,8 @@
+-r services/pipeline/requirements.txt
+-r services/mcp_data/requirements.txt
+-r services/mcp_knowledge/requirements.txt
+-r services/mcp_actions/requirements.txt
+-r services/agent_api/requirements.txt
+-r services/research_agent/requirements.txt
+-r services/sandbox_runner/requirements.txt
+pytest

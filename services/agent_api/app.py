@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
 from services.agent_api.routes import ToolGateway, create_app
-from services.agent_api.runner import AgentRunner
 
 
 def build_gateway() -> ToolGateway:
@@ -44,27 +44,26 @@ def build_runner(gateway: ToolGateway | None = None) -> Any:
 
 def create_default_app() -> Any:
     from services.agent_api.memory import build_checkpointer, setup_checkpoint_tables
+    from services.agent_api.tracing import flush
 
     gateway = build_gateway()
     runner = build_runner(gateway)
     app = create_app(runner, gateway)
-
-    async def _mo_checkpointer() -> None:
-        # AsyncPostgresSaver tu goi asyncio.get_running_loop() trong __init__, nen ca
-        # viec dung saver lan mo pool deu phai nam TRONG event loop nay.
-        setup_checkpoint_tables()
-        saver, pool = build_checkpointer()
-        await pool.open()
-        runner.set_checkpointer(saver)
 
     # FastAPI 0.168 bo `add_event_handler`: boc lifespan san co thay vi them handler.
     lifespan_goc = app.router.lifespan_context
 
     @asynccontextmanager
     async def lifespan(scope_app: Any) -> AsyncIterator[None]:
-        await _mo_checkpointer()
-        async with lifespan_goc(scope_app):
-            yield
+        await asyncio.to_thread(setup_checkpoint_tables)
+        saver, pool = build_checkpointer()
+        async with pool, lifespan_goc(scope_app):
+            await pool.wait()
+            runner.set_checkpointer(saver)
+            try:
+                yield
+            finally:
+                await asyncio.to_thread(flush)
 
     app.router.lifespan_context = lifespan
     return app

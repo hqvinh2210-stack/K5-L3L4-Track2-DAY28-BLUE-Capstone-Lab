@@ -13,6 +13,7 @@ OPTIONAL = {
 }
 # Langfuse doi khoa ma hoa dai dung 256 bit dang hex.
 HEX64 = {"LANGFUSE_ENCRYPTION_KEY"}
+KEY_PREFIX = {"LANGFUSE_PUBLIC_KEY": "pk-lf-", "LANGFUSE_SECRET_KEY": "sk-lf-"}
 
 
 def read_env(path: Path) -> dict[str, str]:
@@ -40,7 +41,7 @@ def initialize() -> dict[str, str]:
                 if key == "AIRFLOW_FERNET_KEY"
                 else secrets.token_hex(32)
                 if key in HEX64
-                else secrets.token_hex(24)
+                else KEY_PREFIX.get(key, "") + secrets.token_hex(24)
             )
     if generated:
         fd = os.open(target, os.O_APPEND | os.O_CREAT | os.O_WRONLY, 0o600)

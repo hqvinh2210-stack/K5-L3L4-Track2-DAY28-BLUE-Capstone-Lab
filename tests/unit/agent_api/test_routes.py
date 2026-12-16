@@ -153,6 +153,14 @@ def test_tools_call_viewer_van_doc_duoc_crm(client: TestClient, gateway: FakeGat
     assert gateway.calls[0][0] == "read_crm"
 
 
+def test_analyst_write_requires_chat_approval(client: TestClient, gateway: FakeGateway) -> None:
+    headers = dang_nhap(client, "analyst", ANALYST_PASSWORD)
+    result = client.post("/tools/call", json={"tool": "create_credit_request"}, headers=headers)
+    assert result.status_code == 403
+    assert "chat/resume" in result.json()["detail"]
+    assert gateway.calls == []
+
+
 def test_tools_call_chuyen_tiep_token_nguoi_dung(client: TestClient, gateway: FakeGateway) -> None:
     headers = dang_nhap(client, "analyst", ANALYST_PASSWORD)
     client.post("/tools/call", json={"tool": "query_gold", "args": {}}, headers=headers)

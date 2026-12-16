@@ -25,6 +25,7 @@ def sql_json(query: str) -> list[dict[str, object]]:
         capture_output=True,
         encoding="utf-8",
         check=True,
+        timeout=60,
     ).stdout
     return json.loads(output)
 

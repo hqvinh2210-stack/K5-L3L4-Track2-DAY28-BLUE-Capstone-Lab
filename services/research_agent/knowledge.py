@@ -38,7 +38,11 @@ def parse_documents(payload: Any) -> list[FoundDocument]:
     """Doc ket qua search_documents cua A. Thieu truong -> bo qua ban ghi do."""
     if isinstance(payload, str):
         payload = json.loads(payload)
-    rows = payload.get("documents", payload) if isinstance(payload, dict) else payload
+    rows = (
+        payload.get("documents", payload.get("result", []))
+        if isinstance(payload, dict)
+        else payload
+    )
     found: list[FoundDocument] = []
     if not isinstance(rows, list):
         return found
@@ -70,6 +74,7 @@ class McpKnowledgeSearch:
     async def search(self, question: str, top_k: int = DEFAULT_TOP_K) -> list[FoundDocument]:
         from mcp import ClientSession
         from mcp.client.streamable_http import streamablehttp_client
+        from mcp.types import TextContent
 
         # Token research do chinh service nay phat, ttl 120 giay.
         headers = {"Authorization": f"Bearer {research_token()}"}
@@ -85,10 +90,12 @@ class McpKnowledgeSearch:
             ket_qua = await session.call_tool(
                 "search_documents", {"query": question, "top_k": top_k}
             )
-        noi_dung = getattr(ket_qua, "structuredContent", None) or {}
-        if not noi_dung:
-            noi_dung = [
-                block.text for block in getattr(ket_qua, "content", []) if hasattr(block, "text")
-            ]
-            noi_dung = noi_dung[0] if noi_dung else "[]"
-        return parse_documents(noi_dung)
+        if ket_qua.isError:
+            raise RuntimeError("MCP Knowledge không trả được tài liệu")
+        if ket_qua.structuredContent is not None:
+            return parse_documents(ket_qua.structuredContent)
+        documents = []
+        for block in ket_qua.content:
+            if isinstance(block, TextContent):
+                documents.extend(parse_documents(block.text))
+        return documents

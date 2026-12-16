@@ -92,7 +92,6 @@ def build_model(model_alias: str = "llm") -> Any:
         model=model_alias,
         base_url=os.environ.get("LITELLM_BASE_URL", "http://litellm:4000") + "/v1",
         api_key=SecretStr(os.environ.get("LITELLM_KEY_AGENT_API", "")),
-        temperature=0,
         timeout=120,
         # max_tokens LON: mo hinh dung het token cho suy luan an thi content rong.
         max_completion_tokens=MAX_TOKENS,

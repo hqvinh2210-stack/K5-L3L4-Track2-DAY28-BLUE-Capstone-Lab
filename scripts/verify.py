@@ -14,13 +14,15 @@ def request(
     *,
     authorization: str | None = None,
     headers: dict[str, str] | None = None,
+    timeout: float | None = None,
 ):
     data = None if body is None else json.dumps(body).encode()
     request_headers = {"Content-Type": "application/json"} | (headers or {})
     if token is not None or authorization is not None:
         request_headers["Authorization"] = authorization or f"Bearer {token}"
     with urlopen(
-        Request(url, data=data, headers=request_headers), timeout=120 if data else 25
+        Request(url, data=data, headers=request_headers),
+        timeout=timeout if timeout is not None else (120 if data else 25),
     ) as result:
         raw = result.read().decode()
         return json.loads(raw) if "json" in result.headers.get("Content-Type", "") else raw

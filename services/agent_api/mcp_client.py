@@ -1,19 +1,7 @@
-"""Lay va goi cong cu MCP TRUC TIEP tren tung MCP server.
-
-- Danh sach cong cu duoc cache THEO VAI TRO, TTL ~5 phut.
-- Moi request gan JWT NGUOI DUNG o `Authorization` va traceparent.
-- Loi cua MCP duoc nem len de agent bao that, khong tra ket qua rong gia vo thanh cong.
-
-Vi sao KHONG di qua /mcp cua LiteLLM: LiteLLM 1.111 khong gui bat ky credential nao
-cua client o chang `initialize`, nen mcp-data/mcp-knowledge (phan quyen o lop 1 bang
-JWT trong `Authorization`) luon tra 401 va danh sach cong cu rong. Dua JWT nguoi dung
-di thang giu nguyen HAI LOP phan quyen va ma tran quyen. LiteLLM van la gateway cho
-alias `llm`/`embed` (ngan sach, chi phi, Langfuse).
-"""
+"""MCP tool names, cache by role, and JWT forwarding through LiteLLM."""
 
 from __future__ import annotations
 
-import os
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -33,20 +21,6 @@ SERVER_OF_TOOL: Final[dict[str, str]] = {
     "get_document": "knowledge",
     "create_credit_request": "actions",
 }
-
-
-def mcp_base_url(server: str) -> str:
-    """URL /mcp cua mot MCP server. Doi duoc bang env de test/chay cuc bo."""
-    bien = f"MCP_{server.upper()}_URL"
-    return os.environ.get(bien, f"http://mcp-{server}:8000/mcp").rstrip("/")
-
-
-def base_url_of_tool(tool: str) -> str:
-    """URL MCP server so huu `tool`. Tool la -> ValueError."""
-    server = SERVER_OF_TOOL.get(tool)
-    if server is None:
-        raise ValueError(f"Cong cu khong thuoc MCP: {tool}")
-    return mcp_base_url(server)
 
 
 def forward_headers(user_token: str, traceparent: str | None = None) -> dict[str, str]:
