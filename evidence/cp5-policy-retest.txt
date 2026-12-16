@@ -1,0 +1,4 @@
+collecting ... collected 2 items
+tests/acceptance/test_reads.py::test_multi_step_account_review PASSED    [ 50%]
+tests/acceptance/test_reads.py::test_policy_grounded PASSED              [100%]
+======================== 2 passed in 111.54s (0:01:51) ========================

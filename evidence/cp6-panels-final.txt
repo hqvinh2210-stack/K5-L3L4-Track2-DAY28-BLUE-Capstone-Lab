@@ -1,0 +1,19 @@
+2026-12-16T00:53:42.106011+07:00
+day28 [('day28:chats:count1h', 'ok'), ('day28:chat_availability:ratio1h', 'ok'), ('day28:chat_latency:p95_5m', 'ok'), ('ChatAvailabilityLow', 'ok'), ('ChatLatencyHigh', 'ok'), ('PipelineStalled', 'ok'), ('PipelineErrors', 'ok'), ('ScrapeDown', 'ok')]
+Target đang hoạt động: has data
+Chat thành công trong 1 giờ: has data
+Độ trễ P95 Agent: has data
+Độ trễ P95 LiteLLM: has data
+Chi phí LiteLLM: has data
+Token đầu vào: has data
+Token đầu ra: has data
+Phiên bản Gold công bố: has data
+Thời gian từ lần công bố gần nhất: has data
+Độ trễ CDC lúc công bố: has data
+Lượt gọi MCP đọc theo công cụ: has data
+Tool bị từ chối theo vai trò: has data
+Kết quả sandbox: has data
+Kết quả A2A: has data
+Kết quả pipeline: has data
+Nhịp Bronze gần nhất: has data
+Panels with data: 16/16

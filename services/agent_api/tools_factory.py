@@ -118,9 +118,7 @@ def build_tools(gateway: Any, claims: Claims, thread_key: str) -> list[Any]:
         segment: Literal["sme", "mid", "enterprise"] | None = None,
         limit: int = 20,
     ) -> str:
-        return goi["read_crm"](
-            account_id=account_id, region=region, segment=segment, limit=limit
-        )
+        return goi["read_crm"](account_id=account_id, region=region, segment=segment, limit=limit)
 
     def read_erp(
         account_id: str | None = None,

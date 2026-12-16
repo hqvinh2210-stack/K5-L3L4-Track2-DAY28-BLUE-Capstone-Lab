@@ -1,0 +1,10 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\admin\Downloads\K5-L3L4-Track2-DAY28-BLUE-Capstone-Lab\.work\verify-venv\Scripts\python.exe
+rootdir: C:\Users\admin\Downloads\K5-L3L4-Track2-DAY28-BLUE-Capstone-Lab
+configfile: pyproject.toml
+plugins: anyio-4.16.0, langsmith-0.16.12
+collecting ... collected 1 item
+
+tests/acceptance/test_agent.py::test_credit_request_idempotent PASSED    [100%]
+
+======================== 1 passed in 100.11s (0:01:40) ========================

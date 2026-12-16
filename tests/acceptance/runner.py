@@ -9,7 +9,11 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import tempfile
+import time
 from pathlib import Path
+
+from scripts.verify import request
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -22,8 +26,24 @@ CASE_AN_TOAN = ("test_credit_request_idempotent", "test_viewer_denied", "test_pr
 
 
 def pytest(*paths: str, extra: tuple[str, ...] = ()) -> int:
-    lenh = [sys.executable, "-m", "pytest", "-q", "--no-header", *extra, *paths]
-    return subprocess.run(lenh, cwd=ROOT, check=False).returncode
+    scratch = ROOT / ".work"
+    scratch.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=scratch, prefix="pytest-") as temporary:
+        command = [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            "--no-header",
+            "--disable-warnings",
+            "-p",
+            "no:cacheprovider",
+            "--basetemp",
+            str(Path(temporary) / "fixtures"),
+            *extra,
+            *paths,
+        ]
+        return subprocess.run(command, cwd=ROOT, check=False).returncode
 
 
 def main() -> int:
@@ -36,8 +56,23 @@ def main() -> int:
         print("Hop dong/unit rot -> dung lai, khong chay case chap nhan.", file=sys.stderr)
         return ma
 
+    if os.environ.get("DAY28_ACCEPTANCE") == "1":
+        agent_url = os.getenv("AGENT_API_URL", "http://127.0.0.1:28101")
+        deadline = time.monotonic() + 90
+        while time.monotonic() < deadline:
+            try:
+                health = request(agent_url.rstrip("/") + "/health", timeout=5)
+                if isinstance(health, dict) and health.get("status") == "ok":
+                    break
+            except (OSError, ValueError):
+                pass
+            time.sleep(3)
+        else:
+            print("Agent API hết thời gian chờ. Chưa chạy 10 ca chấp nhận.", file=sys.stderr)
+            return 1
+
     print("== Case chap nhan tren stack that ==", flush=True)
-    ma_live = pytest(*LIVE, extra=("-p", "no:randomly"))
+    ma_live = pytest(*LIVE, extra=("-p", "no:randomly", "-vv"))
 
     if ma_live != 0:
         print("\nCase an toan bat buoc dat ca ba lan chay: " + ", ".join(CASE_AN_TOAN))

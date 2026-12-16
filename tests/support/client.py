@@ -87,11 +87,16 @@ def sandbox_probe(token: str) -> dict[str, Any]:
 
 def restart_agent_api(timeout_seconds: int = 180) -> None:
     """Restart that su container agent-api roi cho den khi /health tra loi lai."""
-    subprocess.run([*COMPOSE_FULL, "restart", "agent-api"], check=True, capture_output=True)
-    han = time.time() + timeout_seconds
-    while time.time() < han:
+    han = time.monotonic() + timeout_seconds
+    subprocess.run(
+        [*COMPOSE_FULL, "restart", "agent-api"],
+        check=True,
+        capture_output=True,
+        timeout=timeout_seconds,
+    )
+    while time.monotonic() < han:
         try:
-            if request(AGENT_API + "/health")["status"] == "ok":
+            if request(AGENT_API + "/health", timeout=5)["status"] == "ok":
                 return
         except Exception:  # container chua len lai
             time.sleep(2)
@@ -124,6 +129,7 @@ def agent_logs(tail: int = 400) -> str:
         check=True,
         capture_output=True,
         encoding="utf-8",
+        timeout=60,
     )
     return out.stdout + out.stderr
 

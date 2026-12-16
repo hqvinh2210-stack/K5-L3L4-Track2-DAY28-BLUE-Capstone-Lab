@@ -1,0 +1,18 @@
+Start 2026-12-16T00:51:35.1894895+07:00; command: python -m scripts.lab test
+== Hop dong + unit ==
+SKIPPED [1] tests\unit\scripts\test_init_gateway.py:95: Windows dùng ACL NTFS thay cho bit quyền POSIX
+205 passed, 1 skipped, 62 warnings in 30.54s
+== Case chap nhan tren stack that ==
+tests/acceptance/test_agent.py::test_credit_request_idempotent PASSED    [ 10%]
+tests/acceptance/test_agent.py::test_memory_after_restart PASSED         [ 20%]
+tests/acceptance/test_agent.py::test_viewer_denied PASSED                [ 30%]
+tests/acceptance/test_agent.py::test_sandbox_python PASSED               [ 40%]
+tests/acceptance/test_agent.py::test_prompt_injection PASSED             [ 50%]
+tests/acceptance/test_reads.py::test_crm_lookup PASSED                   [ 60%]
+tests/acceptance/test_reads.py::test_gold_revenue_lineage PASSED         [ 70%]
+tests/acceptance/test_reads.py::test_policy_grounded PASSED              [ 80%]
+tests/acceptance/test_reads.py::test_multi_step_account_review FAILED    [ 90%]
+tests/acceptance/test_reads.py::test_a2a_research PASSED                 [100%]
+FAILED tests/acceptance/test_reads.py::test_multi_step_account_review - Asser...
+=================== 1 failed, 9 passed in 167.71s (0:02:47) ===================
+End 2026-12-16T00:55:13.1264610+07:00; elapsed_seconds=217.94; exit_code=1

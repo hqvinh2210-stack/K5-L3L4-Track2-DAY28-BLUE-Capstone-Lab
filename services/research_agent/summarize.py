@@ -31,7 +31,7 @@ def build_prompt(question: str, documents: list[FoundDocument]) -> str:
 
 
 class LiteLlmSummarizer:
-    """temperature 0 de cau tra loi on dinh giua ba lan chay bo chap nhan."""
+    """Summarize through the configured provider using portable chat parameters."""
 
     def __init__(self, base_url: str | None = None, api_key: str | None = None) -> None:
         self._base_url = (
@@ -46,7 +46,6 @@ class LiteLlmSummarizer:
                 headers={"Authorization": f"Bearer {self._api_key}"},
                 json={
                     "model": "llm",
-                    "temperature": 0,
                     "max_tokens": 1024,
                     "messages": [
                         {"role": "system", "content": SYSTEM_PROMPT},

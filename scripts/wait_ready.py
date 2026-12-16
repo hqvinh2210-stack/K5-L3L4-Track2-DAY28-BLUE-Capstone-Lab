@@ -7,7 +7,13 @@ def wait_ready(compose: list[str], expected: set[str], timeout: int = 420) -> No
     deadline = time.monotonic() + timeout
     pending = expected
     while time.monotonic() < deadline:
-        output = subprocess.check_output([*compose, "ps", "-a", "--format", "json"], text=True)
+        try:
+            output = subprocess.check_output(
+                [*compose, "ps", "-a", "--format", "json"], text=True, timeout=30
+            )
+        except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
+            time.sleep(3)
+            continue
         if not output.strip():
             rows = []
         elif output.lstrip().startswith("["):

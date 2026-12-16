@@ -13,6 +13,10 @@ from shared.contracts.chat import Interrupt, ThreadInfo
 from shared.contracts.identity import Claims
 
 
+class NoPendingApproval(Exception):
+    """The thread has no interrupted write that can be approved."""
+
+
 @dataclass(frozen=True, slots=True)
 class AgentTurn:
     """Ket qua mot luot: hoac tra loi xong, hoac dung lai cho nguoi duyet."""

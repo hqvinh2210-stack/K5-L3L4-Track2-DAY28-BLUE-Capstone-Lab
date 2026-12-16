@@ -1,6 +1,7 @@
 """Spec 02: init_gateway phai idempotent, khong lo khoa, ngan sach dung."""
 
 import json
+import os
 import pathlib
 from collections.abc import Mapping
 
@@ -20,13 +21,12 @@ class FakeLiteLLM:
     def __call__(
         self, method: str, url: str, body: Mapping[str, object] | None, master_key: str
     ) -> dict[str, object]:
-        assert master_key == "master"
-        if method == "GET" and "/key/info" in url:
-            key = url.split("key=", 1)[1]
-            if key in self.alive:
-                return {"info": {"key_alias": "x"}}
+        if method == "GET" and url.endswith("/v1/models"):
+            if master_key in self.alive:
+                return {"data": [{"id": "embed"}]}
             return {}
         if method == "POST" and url.endswith("/key/generate"):
+            assert master_key == "master"
             assert body is not None
             alias = str(body["key_alias"])
             assert body["max_budget"] == init_gateway.BUDGETS[alias]
@@ -92,6 +92,7 @@ def test_key_chet_thi_cap_lai(tmp_path: pathlib.Path) -> None:
     assert moi["LITELLM_KEY_RESEARCH_AGENT"] != keys["LITELLM_KEY_RESEARCH_AGENT"]
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows dùng ACL NTFS thay cho bit quyền POSIX")
 def test_file_khoa_chi_chu_so_huu_doc_duoc(tmp_path: pathlib.Path) -> None:
     key_file = tmp_path / "litellm-keys.env"
     dotenv = tmp_path / ".env"
@@ -119,9 +120,10 @@ def test_khong_in_gia_tri_key_ra_stdout(
 
 
 def test_thieu_master_key_thi_that_bai(
-    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
     monkeypatch.delenv("LITELLM_MASTER_KEY", raising=False)
+    monkeypatch.setattr(init_gateway, "DOTENV_FILE", tmp_path / ".env")
     assert init_gateway.main() == 1
     assert "LITELLM_MASTER_KEY" in capsys.readouterr().err
 

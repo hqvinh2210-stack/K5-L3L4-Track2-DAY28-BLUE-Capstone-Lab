@@ -7,8 +7,8 @@ from typing import Any
 
 from services.agent_api.agent import build_agent, denied_tool_names
 from services.agent_api.mcp_client import short_name
-from services.agent_api.runner import AgentRunner, AgentTurn
-from services.agent_api.tracing import flush, run_config
+from services.agent_api.runner import AgentRunner, AgentTurn, NoPendingApproval
+from services.agent_api.tracing import run_config
 from shared.contracts.chat import Interrupt, ThreadInfo
 from shared.contracts.identity import Claims
 
@@ -30,6 +30,13 @@ def extract_answer(messages: list[Any]) -> str:
     for message in reversed(messages):
         if getattr(message, "type", "") == "ai" and not getattr(message, "tool_calls", None):
             noi_dung = getattr(message, "content", "")
+            if isinstance(noi_dung, list):
+                noi_dung = "\n".join(
+                    block if isinstance(block, str) else block.get("text", "")
+                    for block in noi_dung
+                    if isinstance(block, str)
+                    or (isinstance(block, dict) and block.get("type") == "text")
+                )
             if isinstance(noi_dung, str) and noi_dung.strip():
                 return noi_dung.strip()
     return ""
@@ -42,6 +49,15 @@ def extract_interrupt(state: dict[str, Any]) -> Interrupt | None:
         if isinstance(gia_tri, dict) and gia_tri.get("action"):
             return Interrupt.model_validate(gia_tri)
     return None
+
+
+def current_turn_messages(state: dict[str, Any]) -> list[Any]:
+    messages = list(state.get("messages", []))
+    for index in range(len(messages) - 1, -1, -1):
+        message = messages[index]
+        if getattr(message, "type", "") == "human" and message.content != NHAC_TONG_HOP:
+            return messages[index:]
+    return messages
 
 
 class LangGraphAgentRunner(AgentRunner):
@@ -62,46 +78,43 @@ class LangGraphAgentRunner(AgentRunner):
     async def invoke(self, claims: Claims, thread_key: str, message: str) -> AgentTurn:
         graph = self._graph(claims, thread_key)
         config = run_config(claims, thread_key, "chat")
-        state = await graph.ainvoke({"messages": [("user", message)]}, config=config)
-        turn = self._to_turn(claims, graph, config, state)
-        flush()
-        return turn
+        snapshot = await graph.aget_state(config) if self._checkpointer is not None else None
+        if snapshot is not None and snapshot.interrupts:
+            state = {**snapshot.values, "__interrupt__": snapshot.interrupts}
+        else:
+            state = await graph.ainvoke({"messages": [("user", message)]}, config=config)
+        return await self._to_turn(claims, graph, config, state)
 
     async def resume(self, claims: Claims, thread_key: str, approve: bool) -> AgentTurn:
         from langgraph.types import Command
 
         graph = self._graph(claims, thread_key)
         config = run_config(claims, thread_key, "resume")
+        if self._checkpointer is None or not (await graph.aget_state(config)).interrupts:
+            raise NoPendingApproval(thread_key)
         state = await graph.ainvoke(
             Command(resume={"approved": approve, "by": claims.sub}), config=config
         )
-        turn = self._to_turn(claims, graph, config, state)
-        flush()
-        return turn
+        return await self._to_turn(claims, graph, config, state)
 
-    def _to_turn(
+    async def _to_turn(
         self, claims: Claims, graph: Any, config: dict[str, Any], state: dict[str, Any]
     ) -> AgentTurn:
         ngat = extract_interrupt(state)
-        if ngat is not None:
-            return AgentTurn(
-                answer="",
-                tool_calls=extract_tool_calls(state.get("messages", [])),
-                denied_tools=denied_tool_names(claims.role),
-                interrupt=ngat,
-            )
-
-        messages = list(state.get("messages", []))
-        answer = extract_answer(messages)
-        if not answer:
+        messages = current_turn_messages(state)
+        answer = "" if ngat is not None else extract_answer(messages)
+        if ngat is None and not answer:
             # Mo hinh dung het token cho suy luan an -> nhac tong hop DUNG MOT LAN.
-            state = graph.invoke({"messages": [("user", NHAC_TONG_HOP)]}, config=config)
-            messages = list(state.get("messages", []))
+            state = await graph.ainvoke({"messages": [("user", NHAC_TONG_HOP)]}, config=config)
+            ngat = extract_interrupt(state)
+            messages = current_turn_messages(state)
             answer = extract_answer(messages)
+        denied = denied_tool_names(claims.role)
         return AgentTurn(
             answer=answer,
-            tool_calls=extract_tool_calls(messages),
-            denied_tools=denied_tool_names(claims.role),
+            tool_calls=[tool for tool in extract_tool_calls(messages) if tool not in denied],
+            denied_tools=denied,
+            interrupt=ngat,
         )
 
     async def thread_info(self, thread_key: str) -> ThreadInfo | None:

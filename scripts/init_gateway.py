@@ -87,13 +87,15 @@ def format_key_file(keys: Mapping[str, str]) -> str:
     return header + "\n".join(lines) + "\n"
 
 
-def key_is_alive(key: str, base_url: str, master_key: str, http: HttpCall) -> bool:
-    """Key con dung duoc khong. Loi mang hay 401 deu coi la khong con dung duoc."""
+def key_is_alive(key: str, base_url: str, http: HttpCall) -> bool:
+    """Kiểm tra gateway nhận khóa mà không ghi khóa vào URL hay gọi mô hình."""
     try:
-        info = http("GET", f"{base_url}/key/info?key={key}", None, master_key)
-    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError):
-        return False
-    return bool(info.get("info") or info.get("key"))
+        info = http("GET", f"{base_url}/v1/models", None, key)
+    except urllib.error.HTTPError as error:
+        if error.code in (401, 403, 404):
+            return False
+        raise
+    return bool(info.get("data"))
 
 
 def generate_key(alias: str, base_url: str, master_key: str, http: HttpCall) -> str:
@@ -105,6 +107,8 @@ def generate_key(alias: str, base_url: str, master_key: str, http: HttpCall) -> 
         "models": MODELS[alias],
         "metadata": {"service": alias},
     }
+    if alias == "agent-api":
+        body["object_permission"] = {"mcp_access_groups": ["lab-agent"]}
     created = http("POST", f"{base_url}/key/generate", body, master_key)
     key = created.get("key")
     if not isinstance(key, str) or not key:
@@ -112,10 +116,12 @@ def generate_key(alias: str, base_url: str, master_key: str, http: HttpCall) -> 
     return key
 
 
-def update_dotenv(path: pathlib.Path, values: Mapping[str, str]) -> None:
+def update_dotenv(
+    path: pathlib.Path, values: Mapping[str, str], *, replace_invalid: bool = False
+) -> None:
     """Dien gia tri vao .env ma GIU NGUYEN moi dong khac.
 
-    Chi ghi de khi dong do dang trong: khong bao gio dap len khoa nguoi khac da dat.
+    Giữ giá trị hiện tại trừ khi caller đã xác minh khóa hết hiệu lực.
     """
     if not values:
         return
@@ -124,7 +130,7 @@ def update_dotenv(path: pathlib.Path, values: Mapping[str, str]) -> None:
     ra: list[str] = []
     for line in lines:
         name = line.split("=", 1)[0].strip() if "=" in line else ""
-        if name in con_lai and not line.split("=", 1)[1].strip():
+        if name in con_lai and (replace_invalid or not line.split("=", 1)[1].strip()):
             ra.append(f"{name}={con_lai.pop(name)}")
         else:
             con_lai.pop(name, None) if name in con_lai else None
@@ -155,7 +161,7 @@ def ensure_keys(
     for alias, env_name in ENV_NAMES.items():
         trong_dotenv = alias in DOTENV_ALIASES
         current = tu_dotenv.get(env_name) if trong_dotenv else keys.get(env_name)
-        if current and key_is_alive(current, base_url, master_key, http):
+        if current and key_is_alive(current, base_url, http):
             created[alias] = False
             continue
         key = generate_key(alias, base_url, master_key, http)
@@ -169,13 +175,16 @@ def ensure_keys(
         key_file.parent.mkdir(parents=True, exist_ok=True)
         key_file.write_text(format_key_file(keys), encoding="utf-8")
         key_file.chmod(0o600)
-    update_dotenv(dotenv_file, them_vao_dotenv)
+    update_dotenv(dotenv_file, them_vao_dotenv, replace_invalid=True)
     return created
 
 
 def main() -> int:
     base_url = os.environ.get("LITELLM_BASE_URL", "http://127.0.0.1:28108").rstrip("/")
-    master_key = os.environ.get("LITELLM_MASTER_KEY", "")
+    dotenv = (
+        parse_key_file(DOTENV_FILE.read_text(encoding="utf-8")) if DOTENV_FILE.is_file() else {}
+    )
+    master_key = os.environ.get("LITELLM_MASTER_KEY") or dotenv.get("LITELLM_MASTER_KEY", "")
     if not master_key:
         print("Thieu LITELLM_MASTER_KEY", file=sys.stderr)
         return 1
@@ -190,7 +199,7 @@ def main() -> int:
         trang_thai = "da tao moi" if is_new else "da co san"
         # Chi in alias va ngan sach. TUYET DOI khong in gia tri key.
         print(f"virtual key {alias}: {trang_thai} (ngan sach {BUDGETS[alias]} USD)")
-    print(f"Khoa luu tai {KEY_FILE} (chmod 600, khong commit)")
+    print(f"Virtual key lưu tại {KEY_FILE}, đường dẫn đã được Git bỏ qua.")
     return 0
 
 

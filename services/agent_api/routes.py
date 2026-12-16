@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from services.agent_api.auth import current_claims, login, raw_token
 from services.agent_api.memory import is_owner, thread_key
 from services.agent_api.metrics import AGENT_CHAT_SECONDS, AGENT_CHATS, REGISTRY, TOOL_DENIED
-from services.agent_api.runner import AgentRunner, AgentTurn
+from services.agent_api.runner import AgentRunner, AgentTurn, NoPendingApproval
 from shared.auth.permissions import is_allowed, is_known_tool
 from shared.contracts.chat import ChatRequest, ChatResponse, ResumeRequest, ThreadInfo
 from shared.contracts.identity import Claims
@@ -108,7 +108,10 @@ def create_app(runner: AgentRunner, gateway: ToolGateway) -> FastAPI:
             TOOL_DENIED.labels(tool="chat_resume", role=claims.role).inc()
             raise HTTPException(status_code=403, detail="Chi analyst hoac admin duoc duyet")
         key = thread_key(claims.sub, body.thread_id)
-        turn = await runner.resume(claims, key, body.approve)
+        try:
+            turn = await runner.resume(claims, key, body.approve)
+        except NoPendingApproval as exc:
+            raise HTTPException(409, "Không có đề nghị đang chờ duyệt") from exc
         AGENT_CHATS.labels(outcome=turn.status).inc()
         return to_response(body.thread_id, turn)
 
@@ -133,6 +136,9 @@ def create_app(runner: AgentRunner, gateway: ToolGateway) -> FastAPI:
     ) -> ToolCallResponse:
         if not is_known_tool(body.tool) and body.tool not in {"run_python", "ask_research_agent"}:
             raise HTTPException(status_code=404, detail=f"Khong co cong cu {body.tool}")
+        if body.tool == "create_credit_request":
+            TOOL_DENIED.labels(tool=body.tool, role=claims.role).inc()
+            raise HTTPException(403, "Tạo yêu cầu qua /chat và /chat/resume")
         if not is_allowed(body.tool, claims.role):
             TOOL_DENIED.labels(tool=body.tool, role=claims.role).inc()
             raise HTTPException(status_code=403, detail=f"Vai tro {claims.role} bi tu choi")

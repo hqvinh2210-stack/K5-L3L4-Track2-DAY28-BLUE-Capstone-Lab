@@ -1,0 +1,10 @@
+services:
+  vllm-embedding:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10
+    command: ["--model-id", "/model", "--port", "8000", "--served-model-name", "embed", "--pooling", "mean", "--max-client-batch-size", "32"]
+    environment:
+      MKL_ENABLE_INSTRUCTIONS: AVX2
+      RAYON_NUM_THREADS: "4"
+    mem_limit: 1600m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]

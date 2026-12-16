@@ -7,14 +7,9 @@ model_list:
     litellm_params:
       model: os.environ/LLM_MODEL
       api_key: os.environ/LLM_API_KEY
-      temperature: 0
     model_info:
       mode: chat
       supports_function_calling: true
-      # Model chua co trong bang gia noi bo thi LiteLLM khong ghi chi phi.
-      # Dieu chinh theo bang gia that cua nha cung cap roi ghi vao bao cao muc 8.
-      input_cost_per_token: 0.0000008
-      output_cost_per_token: 0.000004
 
   - model_name: embed
     litellm_params:
@@ -34,7 +29,9 @@ general_settings:
 litellm_settings:
   drop_params: true
   request_timeout: 120
-  # prometheus: /metrics/ (co dau / cuoi, khong co se tra 307)
+  # Listener dùng chung để tránh khởi chạy thêm tiến trình LiteLLM trên laptop.
+  # Compose chỉ công bố gateway trên 127.0.0.1. Các endpoint gọi model vẫn cần key.
+  require_auth_for_metrics_endpoint: false
   # langfuse: bat that o spec 07
   callbacks: ["prometheus"]
   success_callback: ["prometheus", "langfuse"]
@@ -46,12 +43,18 @@ mcp_servers:
   data:
     url: http://mcp-data:8000/mcp
     transport: http
-    auth_type: none
+    auth_type: bearer_token
+    access_groups: ["lab-agent"]
+    extra_headers: ["Authorization", "traceparent"]
   knowledge:
     url: http://mcp-knowledge:8000/mcp
     transport: http
-    auth_type: none
+    auth_type: bearer_token
+    access_groups: ["lab-agent"]
+    extra_headers: ["Authorization", "traceparent"]
   actions:
     url: http://mcp-actions:8000/mcp
     transport: http
-    auth_type: none
+    auth_type: bearer_token
+    access_groups: ["lab-agent"]
+    extra_headers: ["Authorization", "traceparent"]

@@ -1,17 +1,16 @@
-"""Goi cong cu that: MCP truc tiep tren tung server, va sandbox-runner cho run_python/probe."""
+"""Serve MCP through LiteLLM, A2A research, and sandbox operations."""
 
 from __future__ import annotations
 
+import json
+import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 import httpx
 
-from services.agent_api.mcp_client import (
-    SERVER_OF_TOOL,
-    base_url_of_tool,
-    forward_headers,
-    mcp_base_url,
-)
+from services.agent_api.mcp_client import SERVER_OF_TOOL, forward_headers
 from services.agent_api.metrics import SANDBOX_RUNS
 from services.agent_api.routes import ToolGateway
 from shared.contracts.sandbox import Probe, RunResult
@@ -25,7 +24,7 @@ def _texts(message: dict[str, Any] | None) -> str:
 
 
 class LiteLlmToolGateway(ToolGateway):
-    """JWT nguoi dung di thang toi MCP server; MOI server tu kiem lai (hai lop)."""
+    """Authenticate to LiteLLM separately from the JWT each MCP server verifies."""
 
     def __init__(
         self,
@@ -41,6 +40,24 @@ class LiteLlmToolGateway(ToolGateway):
         self._a2a = a2a_base_url.rstrip("/")
         self._a2a_token = a2a_token
 
+    @asynccontextmanager
+    async def _mcp_session(self, user_token: str) -> AsyncIterator[Any]:
+        from mcp import ClientSession
+        from mcp.client.streamable_http import streamablehttp_client
+
+        key = os.environ["LITELLM_KEY_AGENT_API"]
+        headers = forward_headers(user_token) | {"x-litellm-api-key": f"Bearer {key}"}
+        async with (
+            streamablehttp_client(f"{self._litellm}/mcp/", headers=headers, timeout=120) as (
+                read,
+                write,
+                _,
+            ),
+            ClientSession(read, write) as session,
+        ):
+            await session.initialize()
+            yield session
+
     async def call_tool(self, tool: str, args: dict[str, Any], user_token: str) -> Any:
         if tool == "run_python":
             return (await self.run_python(str(args.get("code", "")))).model_dump(mode="json")
@@ -49,48 +66,33 @@ class LiteLlmToolGateway(ToolGateway):
         if tool not in SERVER_OF_TOOL:
             raise ValueError(f"Cong cu khong thuoc MCP: {tool}")
 
-        from mcp import ClientSession
-        from mcp.client.streamable_http import streamablehttp_client
-
-        async with (
-            streamablehttp_client(
-                base_url_of_tool(tool), headers=forward_headers(user_token), timeout=120
-            ) as (read, write, _),
-            ClientSession(read, write) as session,
-        ):
-            await session.initialize()
-            ket_qua = await session.call_tool(tool, args)
+        async with self._mcp_session(user_token) as session:
+            ket_qua = await session.call_tool(f"{SERVER_OF_TOOL[tool]}-{tool}", args)
         if getattr(ket_qua, "isError", False):
             # Loi cong cu phai noi len de agent bao that, khong tra rong gia vo thanh cong.
             raise RuntimeError(f"Cong cu {tool} bao loi: {ket_qua}")
-        return getattr(ket_qua, "structuredContent", None) or [
-            block.text for block in getattr(ket_qua, "content", []) if hasattr(block, "text")
-        ]
+        structured = ket_qua.structuredContent
+        if structured is not None:
+            return structured.get("result", structured)
+        texts = [block.text for block in ket_qua.content if block.type == "text"]
+        if len(texts) == 1:
+            try:
+                return json.loads(texts[0])
+            except ValueError:
+                return texts[0]
+        return texts
 
     async def list_tools(self, user_token: str) -> list[dict[str, Any]]:
-        """Gop danh sach cong cu cua ca ba MCP server. Server nao loi thi nem len."""
-        from mcp import ClientSession
-        from mcp.client.streamable_http import streamablehttp_client
-
-        gop: list[dict[str, Any]] = []
-        for server in sorted(set(SERVER_OF_TOOL.values())):
-            async with (
-                streamablehttp_client(
-                    mcp_base_url(server), headers=forward_headers(user_token), timeout=120
-                ) as (read, write, _),
-                ClientSession(read, write) as session,
-            ):
-                await session.initialize()
-                ket_qua = await session.list_tools()
-            for cong_cu in ket_qua.tools:
-                gop.append(
-                    {
-                        "name": cong_cu.name,
-                        "description": cong_cu.description or "",
-                        "input_schema": cong_cu.inputSchema,
-                    }
-                )
-        return gop
+        async with self._mcp_session(user_token) as session:
+            result = await session.list_tools()
+        return [
+            {
+                "name": tool.name,
+                "description": tool.description or "",
+                "input_schema": tool.inputSchema,
+            }
+            for tool in result.tools
+        ]
 
     async def ask_research_agent(self, question: str) -> dict[str, Any]:
         """A2A JSON-RPC `SendMessage` toi research-agent (a2a-sdk 1.x).

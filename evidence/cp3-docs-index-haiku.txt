@@ -1,0 +1,6 @@
+2026-12-16T00:20:05.035111+07:00
+docs_bronze {'changed': True, 'rows': 43}
+docs_silver {'changed': False, 'rows': 43}
+docs_contract {'changed': False, 'rows': 43}
+docs_embed {'changed': True, 'rows': 43}
+Qdrant points: 86 dimensions: 384

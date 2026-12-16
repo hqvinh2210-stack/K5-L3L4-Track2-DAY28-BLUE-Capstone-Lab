@@ -7,11 +7,14 @@ x-airflow: &airflow
   environment:
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
     AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__PARALLELISM: "4"
     AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?}
     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:?}@postgres/airflow
     AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_WEB_SECRET:?}
-    AIRFLOW__WEBSERVER__WORKERS: "2"
+    AIRFLOW__WEBSERVER__WORKERS: "1"
+    AIRFLOW__WEBSERVER__WEB_SERVER_MASTER_TIMEOUT: "300"
     AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    AIRFLOW__SCHEDULER__PARSING_PROCESSES: "1"
     AIRFLOW_UI_PASSWORD: ${AIRFLOW_UI_PASSWORD:?}
     PIPELINE_TOKEN: ${PIPELINE_TOKEN:?}
     PIPELINE_LITELLM_KEY: ${PIPELINE_LITELLM_KEY:-}
@@ -108,6 +111,10 @@ services:
       retries: 40
   airflow:
     <<: *airflow
+    image: vin-day28-airflow-web:2.11.1
+    build:
+      context: .
+      dockerfile: infra/airflow/Dockerfile.web
     command:
       - bash
       - -ec
@@ -127,9 +134,9 @@ services:
       retries: 40
   airflow-scheduler:
     <<: *airflow
-    command: ["scheduler"]
+    command: ["bash", "-ec", "airflow db check-migrations -t 300 && exec airflow scheduler"]
     depends_on:
-      airflow: {condition: service_healthy}
+      airflow: {condition: service_started}
       pipeline: {condition: service_healthy}
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8974/health"]

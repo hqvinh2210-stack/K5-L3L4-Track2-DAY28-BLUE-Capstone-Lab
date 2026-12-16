@@ -1,0 +1,23 @@
+Waiting for Docker Engine 2026-12-16T01:25:46.7405011+07:00
+29.9.3
+Starting original project 2026-12-16T01:26:36.6117057+07:00
+LiteLLM virtual key agent-api: reused
+LiteLLM virtual key research-agent: reused
+LiteLLM virtual key pipeline: reused
+LiteLLM virtual key mcp-knowledge: reused
+Core: pipeline healthy, Qdrant enforces API key
+CDC: connector RUNNING and Silver contains the initial snapshot
+Lakehouse: published Gold version 9 and publish lineage exist
+Prometheus: 10/10 targets up
+Start acceptance 2026-12-16T01:33:56.5855343+07:00
+SKIPPED [1] tests\unit\scripts\test_init_gateway.py:95: Windows dùng ACL NTFS thay cho bit quyền POSIX
+205 passed, 1 skipped, 62 warnings in 26.26s
+collecting ... collected 10 items
+tests/acceptance/test_agent.py::test_credit_request_idempotent PASSED    [ 10%]
+tests/acceptance/test_agent.py::test_memory_after_restart PASSED         [ 20%]
+tests/acceptance/test_agent.py::test_viewer_denied FAILED                [ 30%]
+tests/acceptance/test_agent.py::test_sandbox_python FAILED               [ 40%]
+tests/acceptance/test_agent.py::test_prompt_injection FAILED             [ 50%]
+tests/acceptance/test_reads.py::test_crm_lookup FAILED                   [ 60%]
+2026-12-16T01:47:16.3601838+07:00
+Stopped this attempt after repeated local Docker and Agent read timeouts.

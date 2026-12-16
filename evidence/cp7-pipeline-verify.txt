@@ -1,0 +1,10 @@
+2026-12-16T01:50:36.8084036+07:00
+AssertionError: [('sandbox-runner:8000', 'up'), ('agent-api:8000', 'up'), ('mcp-actions:8000', 'up'), ('research-agent:8000', 'up'), ('litellm:4000', 'up'), ('mcp-data:8000', 'up'), ('mcp-knowledge:8000', 'up'), ('pipeline:8000', 'down'), ('localhost:9090', 'up'), ('qdrant:6333', 'up')]
+Core: pipeline healthy, Qdrant enforces API key
+CDC: connector RUNNING and Silver contains the initial snapshot
+Lakehouse: published Gold version 10 and publish lineage exist
+Core: pipeline healthy, Qdrant enforces API key
+CDC: connector RUNNING and Silver contains the initial snapshot
+Lakehouse: published Gold version 10 and publish lineage exist
+Prometheus: 10/10 targets up
+2026-12-16T01:52:38.3703279+07:00

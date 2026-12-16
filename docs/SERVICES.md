@@ -8,7 +8,7 @@ Phiên bản đã kiểm chứng. Dùng đúng tag (hoặc cao hơn nếu bạn 
 | kafka | `apache/kafka:3.9.1` (KRaft, 1 node) | không | 1.2 GiB | list topics |
 | connect | `quay.io/debezium/connect:3.2.0.Final` | 28115 | 1.3 GiB | `GET /connectors` |
 | register-cdc | cùng image connect, chạy 1 lần | | | thoát mã 0 |
-| airflow + scheduler | `apache/airflow:2.11.1-python3.11`, LocalExecutor, metadata trong Postgres db `airflow` | 28102 | 1.8 GiB mỗi cái | `/health` |
+| airflow + scheduler | `apache/airflow:2.11.1-python3.11`, web bổ sung Gunicorn 25.2.0. Scheduler dùng LocalExecutor với 4 tác vụ song song và lưu metadata trong Postgres db `airflow`. | 28102 | 1.8 GiB mỗi cái | `/health` |
 | pipeline | tự build (Python 3.12: DuckDB, deltalake, pyarrow, FastAPI; gọi embed qua LiteLLM) | 28116 | 2 GiB | `/health` |
 | minio | image S3-compatible bất kỳ ghim phiên bản (bucket `lake`, `artifacts`, `langfuse`) | 28103 / 28104 | 0.8 GiB | live |
 | qdrant | `qdrant/qdrant:v1.20.3` (bật API key) | 28107 | 1 GiB | (image không có curl: dùng healthcheck bên ngoài) |

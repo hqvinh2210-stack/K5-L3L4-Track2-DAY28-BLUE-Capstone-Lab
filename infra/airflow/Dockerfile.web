@@ -1,0 +1,4 @@
+FROM apache/airflow:2.11.1-python3.11
+
+# Gunicorn 25.2 fixes a worker startup deadlock present in the base image's 25.1.
+RUN python -m pip install --no-cache-dir --no-deps gunicorn==25.2.0

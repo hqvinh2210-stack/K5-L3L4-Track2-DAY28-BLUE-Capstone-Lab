@@ -191,7 +191,10 @@ def tables() -> dict[str, dict[str, int]]:
     for name in names:
         table = LAKE.delta(name)
         if table is not None:
-            result[name] = {"version": table.version(), "rows": len(table.to_pyarrow_table())}
+            result[name] = {
+                "version": table.version(),
+                "rows": table.to_pyarrow_dataset().count_rows(),
+            }
     return result
 
 
