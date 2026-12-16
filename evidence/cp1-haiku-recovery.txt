@@ -1,0 +1,5 @@
+2026-12-16T00:17:47.696758+07:00 cp1
+LiteLLM healthy. Invalid virtual key: HTTP 401.
+Alias llm provider response: llm usage: {'completion_tokens': 38, 'prompt_tokens': 30, 'total_tokens': 68, 'completion_tokens_details': {'reasoning_tokens': 0, 'text_tokens': 38}, 'prompt_tokens_details': {'cached_tokens': 0, 'text_tokens': 30, 'cache_write_tokens': 0, 'cache_creation_tokens': 0, 'cache_creation_token_details': {'ephemeral_5m_input_tokens': 0, 'ephemeral_1h_input_tokens': 0}}, 'cache_creation_input_tokens': 0, 'cache_read_input_tokens': 0, 'inference_geo': 'global', 'speed': 'standard', 'service_tier': 'standard'}
+Alias embed vector dimensions: 384.
+LiteLLM metric series: 65

@@ -1,0 +1,17 @@
+2026-12-16T00:21:21.724274+07:00 cp6
+research-agent:8000 up
+sandbox-runner:8000 up
+agent-api:8000 up
+mcp-actions:8000 up
+litellm:4000 up
+mcp-data:8000 up
+mcp-knowledge:8000 up
+pipeline:8000 up
+localhost:9090 up
+qdrant:6333 up
+Prometheus targets up: 10 / 10
+Qdrant points: 86 dimensions: 384
+Langfuse: litellm-aembedding None f43636975acd4e8e8ca51aeb78d9efef observation count: 1 totalCost: 0
+Langfuse: litellm-call_mcp_tool None 7051a9846e1b4ce1bc0c673df643506d observation count: 1 totalCost: 0
+Langfuse: litellm-list_mcp_tools None 93e891cc437b4ef9b61fc941476ad17c observation count: 1 totalCost: 0
+Langfuse: litellm-acompletion None a5de32533e564cdba7030be7710e4aa8 observation count: 1 totalCost: 0.0003834

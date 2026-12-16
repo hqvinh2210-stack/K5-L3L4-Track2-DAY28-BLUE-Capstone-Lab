@@ -29,15 +29,17 @@ Tài liệu có `min_role`: người gọi chỉ thấy tài liệu có `min_rol
 | `GET /health` | `{"status":"ok"}` |
 | `POST /auth/login` | `{username,password}` (user `analyst`, `viewer`) -> `{access_token, token_type, role}`; sai -> 401 |
 | `POST /chat` | `{message, thread_id?}` -> `{thread_id, status: "done"\|"approval_required", answer, tool_calls:[tên ngắn], denied_tools:[...], interrupt?:{action, account_id, requested_vnd, reason, message}}` |
-| `POST /chat/resume` | `{thread_id, approve: bool}` -> như `/chat`; **chỉ analyst/admin**, viewer -> 403 |
+| `POST /chat/resume` | `{thread_id, approve: bool}` → như `/chat`. **Chỉ analyst/admin**. Viewer nhận 403, luồng không có yêu cầu đang chờ nhận 409. |
 | `GET /threads/{id}` | -> `{thread_id, messages:n, checkpoint_id, last:[...]}`; 404 nếu không phải thread của bạn |
-| `POST /tools/call` | `{tool, args}` -> `{tool, result}`; thiếu quyền -> **403**, tool lạ -> 404 (dùng để bộ test đối chiếu sự thật) |
+| `POST /tools/call` | `{tool, args}` → `{tool, result}`, dùng để bộ test đối chiếu sự thật. Thiếu quyền hoặc gọi `create_credit_request` nhận 403, tool lạ nhận 404. Yêu cầu ghi chạy qua `/chat` và `/chat/resume`. |
 | `GET /sandbox/probe` | -> `{kernel, runtime}` |
 | `GET /metrics` | Prometheus |
 
 `tool_calls` dùng tên ngắn (`read_crm`, không phải `mcp_data-read_crm`). Thread key nội bộ = `<sub>:<thread_id>` (người này không đọc được thread người kia).
 
 ## MCP server (streamable HTTP, `/mcp`), 8+ công cụ
+
+Agent API gửi virtual key ở `x-litellm-api-key` và JWT ở `Authorization` cùng các header `x-mcp-<server>-authorization`. LiteLLM định tuyến theo tiền tố tên server. Ví dụ, `data-read_crm` được gọi tại gateway và trả về `read_crm` trong `tool_calls` của Agent API.
 
 | Server | Công cụ | Ghi chú |
 |---|---|---|

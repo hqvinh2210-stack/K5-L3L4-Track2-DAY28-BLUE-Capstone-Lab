@@ -1,0 +1,20 @@
+ Container vin-day28-pipeline-1 Stopping
+ Container vin-day28-pipeline-1 Stopped
+2026-12-16T01:02:09.161441+07:00 Stopped pipeline for ScrapeDown check.
+2026-12-16T01:02:25.633644+07:00 Prometheus pipeline ScrapeDown pending.
+2026-12-16T01:03:25.914708+07:00 Prometheus pipeline ScrapeDown firing.
+ Container vin-day28-kafka-1 Waiting
+ Container vin-day28-postgres-1 Waiting
+ Container vin-day28-minio-1 Waiting
+ Container vin-day28-minio-1 Healthy
+ Container vin-day28-kafka-1 Healthy
+ Container vin-day28-postgres-1 Healthy
+ Container vin-day28-connect-1 Waiting
+ Container vin-day28-connect-1 Healthy
+ Container vin-day28-register-cdc-1 Starting
+ Container vin-day28-register-cdc-1 Started
+ Container vin-day28-register-cdc-1 Waiting
+ Container vin-day28-register-cdc-1 Exited
+ Container vin-day28-pipeline-1 Starting
+ Container vin-day28-pipeline-1 Started
+2026-12-16T01:03:46.849539+07:00 Pipeline healthy again. ScrapeDown cleared.

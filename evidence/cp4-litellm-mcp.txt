@@ -1,0 +1,3 @@
+2026-12-15T23:58:11.370131+07:00 cp4
+MCP tool listing http://127.0.0.1:28108/mcp/ ['actions-create_credit_request', 'data-describe_dataset', 'data-get_lineage', 'data-query_gold', 'data-read_crm', 'data-read_erp', 'knowledge-get_document', 'knowledge-search_documents']
+MCP result shape: False dict ['result'] ['text']

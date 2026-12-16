@@ -1,0 +1,3 @@
+2026-12-16T00:23:24.927019+07:00
+Trace fad7aaa9b593d7f137ad628142afc0b9 sessionId analyst:810b4bfd0c09 observations [('agent-chat', 'AGENT'), ('model', 'CHAIN'), ('ChatOpenAI', 'GENERATION'), ('tools', 'CHAIN'), ('ChatOpenAI', 'GENERATION'), ('model', 'CHAIN'), ('read_crm', 'TOOL')]
+Confirmed read_crm tool span in agent-chat.

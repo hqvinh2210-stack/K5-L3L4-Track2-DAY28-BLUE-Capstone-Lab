@@ -1,0 +1,13 @@
+2026-12-16T00:59:13.229885+07:00 C-597398719
+CDC via scheduled Airflow: Gold 7 -> 8 and credit 7000000 -> 13000000
+Agent result 35b6ee31eb7f ['query_gold', 'get_lineage'] Hạn mức tín dụng hiện tại của khách **C-597398719** trong Gold là **13.000.000 VND**.
+
+- **gold_version:** 8
+- Số yêu cầu đã xác nhận: 0 (tổng 0 VND)
+- Số yêu cầu đang mở: 0
+
+Tôi đã đối chiếu lineage. Lần publish gần nhất hoàn tất lúc 2026-12-15 18:01:37 UTC, đi từ job `gold` sang `serving.account_features`. Lineage không ghi số phiên bản, nên số 8 chỉ xác nhận qua kết quả `query_gold`.
+Approval: 6b39dac314a0 viewer 403; analyst created R-507221844985
+Trace IDs: 35b6ee31eb7f ['294fdc56d0cf33dbc72a36373337c5f8']
+Trace IDs: 6b39dac314a0 ['99e807c47430e305710fb93abe7d7499', '139d7c701d92a4ffef009f6c5386a390']
+Removed disposable demo records.

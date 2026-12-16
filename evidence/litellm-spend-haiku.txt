@@ -1,0 +1,28 @@
+Source: PostgreSQL database litellm, grouped rows from LiteLLM_SpendLogs.
+Columns: model | calls | prompt_tokens | completion_tokens | spend_usd
+2026-12-16T00:57:49.6620036+07:00
+|2|0|0|0.00000000
+anthropic/claude-haiku-5-5|111|379881|34452|0.05521410
+MCP: actions-create_credit_request|9|0|0|0.00000000
+MCP: data-get_lineage|3|0|0|0.00000000
+MCP: data-query_gold|14|0|0|0.00000000
+MCP: data-read_crm|16|0|0|0.00000000
+MCP: data-read_erp|6|0|0|0.00000000
+MCP: knowledge-get_document|13|0|0|0.00000000
+MCP: knowledge-search_documents|7|0|0|0.00000000
+MCP: list_tools|65|0|0|0.00000000
+openai/embed|18|1871|0|0.00000000
+
+Original project after recovery attempt:
+2026-12-16T01:47:16.4093200+07:00
+|2|0|0|0.00000000
+anthropic/claude-haiku-5-5|133|471319|43231|0.06874740
+MCP: actions-create_credit_request|12|0|0|0.00000000
+MCP: data-get_lineage|5|0|0|0.00000000
+MCP: data-query_gold|15|0|0|0.00000000
+MCP: data-read_crm|18|0|0|0.00000000
+MCP: data-read_erp|7|0|0|0.00000000
+MCP: knowledge-get_document|15|0|0|0.00000000
+MCP: knowledge-search_documents|8|0|0|0.00000000
+MCP: list_tools|80|0|0|0.00000000
+openai/embed|19|1880|0|0.00000000

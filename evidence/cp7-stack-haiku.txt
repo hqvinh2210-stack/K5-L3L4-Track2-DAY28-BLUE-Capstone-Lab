@@ -1,0 +1,45 @@
+2026-12-16T00:22:10.9838642+07:00
+agent-api|running|healthy
+airflow-scheduler|exited|
+airflow|running|starting
+clickhouse|running|healthy
+connect|running|healthy
+grafana|running|healthy
+kafka|running|healthy
+langfuse-web|running|healthy
+langfuse-worker|running|
+litellm|running|healthy
+mcp-actions|running|healthy
+mcp-data|running|healthy
+mcp-knowledge|running|healthy
+minio|running|healthy
+pipeline|running|healthy
+postgres|running|healthy
+prometheus|running|healthy
+qdrant|running|
+redis|running|healthy
+register-cdc|exited|
+research-agent|running|healthy
+sandbox-runner|running|healthy
+vllm-embedding|running|healthy
+vin-day28-agent-api-1|57.55MiB / 512MiB|0.84%
+vin-day28-airflow-1|39.79MiB / 1.758GiB|37.56%
+vin-day28-clickhouse-1|619.6MiB / 1.465GiB|17.77%
+vin-day28-connect-1|520.7MiB / 1.27GiB|40.11%
+vin-day28-grafana-1|245.2MiB / 512MiB|1.85%
+vin-day28-kafka-1|423.9MiB / 1.172GiB|114.98%
+vin-day28-langfuse-web-1|1.17GiB / 3GiB|33.77%
+vin-day28-langfuse-worker-1|377.2MiB / 1.465GiB|15.33%
+vin-day28-litellm-1|768.7MiB / 2GiB|1.15%
+vin-day28-mcp-actions-1|64.64MiB / 384MiB|0.64%
+vin-day28-mcp-data-1|68.14MiB / 384MiB|1.21%
+vin-day28-mcp-knowledge-1|57.04MiB / 384MiB|2.61%
+vin-day28-minio-1|152.6MiB / 800MiB|2.16%
+vin-day28-pipeline-1|178MiB / 2GiB|83.76%
+vin-day28-postgres-1|95.18MiB / 1GiB|37.76%
+vin-day28-prometheus-1|99.2MiB / 512MiB|18.97%
+vin-day28-qdrant-1|66.83MiB / 1GiB|0.71%
+vin-day28-redis-1|18.26MiB / 256MiB|8.35%
+vin-day28-research-agent-1|48.25MiB / 384MiB|0.61%
+vin-day28-sandbox-runner-1|47.45MiB / 384MiB|76.03%
+vin-day28-vllm-embedding-1|819MiB / 1.562GiB|14.63%

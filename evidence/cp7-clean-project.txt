@@ -1,0 +1,71 @@
+Start 2026-12-16T01:03:57.7618374+07:00 fresh Compose project vin-day28-clean-1216-010357
+ Volume vin-day28-clean-1216-010357_postgres-data Creating
+ Volume vin-day28-clean-1216-010357_postgres-data Creating
+ Volume vin-day28-clean-1216-010357_postgres-data Created
+ Volume vin-day28-clean-1216-010357_postgres-data Created
+LiteLLM virtual key agent-api: created
+LiteLLM virtual key research-agent: created
+LiteLLM virtual key pipeline: created
+LiteLLM virtual key mcp-knowledge: created
+ Volume vin-day28-clean-1216-010357_airflow-logs Creating
+ Volume vin-day28-clean-1216-010357_airflow-logs Creating
+ Volume vin-day28-clean-1216-010357_airflow-logs Created
+ Volume vin-day28-clean-1216-010357_airflow-logs Created
+ Volume vin-day28-clean-1216-010357_minio-data Creating
+ Volume vin-day28-clean-1216-010357_minio-data Creating
+ Volume vin-day28-clean-1216-010357_minio-data Created
+ Volume vin-day28-clean-1216-010357_minio-data Created
+ Volume vin-day28-clean-1216-010357_clickhouse-data Creating
+ Volume vin-day28-clean-1216-010357_clickhouse-data Creating
+ Volume vin-day28-clean-1216-010357_clickhouse-data Created
+ Volume vin-day28-clean-1216-010357_clickhouse-data Created
+ Volume vin-day28-clean-1216-010357_grafana-data Creating
+ Volume vin-day28-clean-1216-010357_grafana-data Creating
+ Volume vin-day28-clean-1216-010357_kafka-data Creating
+ Volume vin-day28-clean-1216-010357_kafka-data Creating
+ Volume vin-day28-clean-1216-010357_grafana-data Created
+ Volume vin-day28-clean-1216-010357_grafana-data Created
+ Volume vin-day28-clean-1216-010357_prometheus-data Creating
+ Volume vin-day28-clean-1216-010357_prometheus-data Creating
+ Volume vin-day28-clean-1216-010357_kafka-data Created
+ Volume vin-day28-clean-1216-010357_kafka-data Created
+ Volume vin-day28-clean-1216-010357_qdrant-data Creating
+ Volume vin-day28-clean-1216-010357_qdrant-data Creating
+ Volume vin-day28-clean-1216-010357_prometheus-data Created
+ Volume vin-day28-clean-1216-010357_prometheus-data Created
+ Volume vin-day28-clean-1216-010357_qdrant-data Created
+ Volume vin-day28-clean-1216-010357_qdrant-data Created
+Triggered initial Airflow DAG day28_cdc
+Triggered initial Airflow DAG day28_documents
+Core: pipeline healthy, Qdrant enforces API key
+CDC: connector RUNNING and Silver contains the initial snapshot
+Lakehouse: published Gold version 0 and publish lineage exist
+Prometheus: 10/10 targets up
+Repeating startup 2026-12-16T01:14:54.6888501+07:00
+LiteLLM virtual key agent-api: reused
+LiteLLM virtual key research-agent: reused
+LiteLLM virtual key pipeline: reused
+LiteLLM virtual key mcp-knowledge: reused
+Core: pipeline healthy, Qdrant enforces API key
+CDC: connector RUNNING and Silver contains the initial snapshot
+Lakehouse: published Gold version 0 and publish lineage exist
+Prometheus: 10/10 targets up
+Clean startup and repeat completed 2026-12-16T01:15:55.3380104+07:00
+SKIPPED [1] tests\unit\scripts\test_init_gateway.py:95: Windows dùng ACL NTFS thay cho bit quyền POSIX
+205 passed, 1 skipped, 62 warnings in 27.83s
+collecting ... collected 10 items
+tests/acceptance/test_agent.py::test_credit_request_idempotent PASSED    [ 10%]
+tests/acceptance/test_agent.py::test_memory_after_restart PASSED         [ 20%]
+tests/acceptance/test_agent.py::test_viewer_denied PASSED                [ 30%]
+tests/acceptance/test_agent.py::test_sandbox_python FAILED               [ 40%]
+tests/acceptance/test_agent.py::test_prompt_injection FAILED             [ 50%]
+tests/acceptance/test_reads.py::test_crm_lookup
+Chay lai rieng mot case: python -m pytest tests/acceptance -k <ten_case>
+Clean test error: test exited with -1
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+Restoring original stack 2026-12-16T01:24:51.8816919+07:00
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+up exited with 1
+
+Sandbox runner log from the interrupted attempt:
+requests.exceptions.ReadTimeout: UnixHTTPConnectionPool(host='localhost', port=None): Read timed out. (read timeout=60)

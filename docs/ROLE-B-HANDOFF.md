@@ -12,8 +12,8 @@
 |---|---|
 | Phiên bản MCP SDK | Cả nhóm dùng `mcp==1.30.0` (FastMCP). `mcp-actions` ban đầu viết trên `mcp 2.3.0` đã được chuyển về 1.30 để một môi trường ảo chạy được test của cả hai vai. |
 | Xác thực MCP | `mcp-actions` tái sử dụng lớp `Authentication` trong `shared/role_a/mcp_server.py` làm lớp thứ nhất; `services/mcp_actions/tools.py` vẫn tự verify lại token làm lớp thứ hai (không tin backend). |
-| Header chuyển tiếp | LiteLLM gửi JWT người dùng ở `x-mcp-actions-authorization`; `NormalizeForwardedAuth` chuyển về `Authorization` trước khi vào lớp của A. |
-| `/metrics` của service B | Mở, không xác thực — khớp job `agents` trong `infra/prometheus/prometheus.yml`. Hai MCP đọc của A vẫn yêu cầu `PIPELINE_TOKEN`. |
+| Header chuyển tiếp | Agent API gửi virtual key ở `x-litellm-api-key`. LiteLLM dùng các header bearer riêng cho từng MCP server và chuyển tiếp JWT để server kiểm quyền. |
+| `/metrics` của service B | Job `agents` scrape trong mạng nội bộ. Hai MCP đọc yêu cầu `PIPELINE_TOKEN`. LiteLLM dùng listener chung và cho phép đọc `/metrics/` trên mạng Compose hoặc loopback. Các endpoint gọi mô hình yêu cầu khóa. |
 | Phạm vi lint/type | `pyproject.toml` chỉ kiểm file của B; file của A được A kiểm bằng lệnh trong bàn giao của A. |
 | Tài liệu mức `research` | Bằng `viewer` (`DOCUMENT_ROLE_RANK` trong `shared/auth/permissions.py`). |
 
@@ -28,7 +28,7 @@
 | `pipeline` | 0.2 USD | `embed` | `.env` → `PIPELINE_LITELLM_KEY` (vai A đọc bằng nội suy `${...}`) |
 | `mcp-knowledge` | 0.2 USD | `embed` | `.env` → `KNOWLEDGE_LITELLM_KEY` |
 
-Script chỉ điền khi dòng đang trống, không bao giờ đè khóa đã có, và không in giá trị khóa ra log.
+`make up` tự gọi script cấp khóa trước khi dựng các service phụ thuộc. Script kiểm tra khóa qua `/v1/models`, giữ khóa còn hiệu lực và cấp lại khi gateway từ chối khóa cũ. Nhật ký chỉ ghi alias và trạng thái cấp.
 Khóa nhà cung cấp nằm riêng trong `.llm.env` (chmod 600), chỉ `litellm` đọc.
 
 ## Service của B trong Compose
@@ -46,9 +46,7 @@ Khóa nhà cung cấp nằm riêng trong `.llm.env` (chmod 600), chỉ `litellm`
 
 ## Trạng thái `make up` / `make test`
 
-Đủ cả 9 service trong `FULL_SERVICES` của `scripts/lab.py` và có
-`tests/acceptance/runner.py`, nên hai lệnh này không còn bị chặn vì thiếu phần vai B.
-`make up` đầy đủ vẫn cần `make models` (snapshot embedding) trước.
+`make models` tải snapshot embedding. `make up` kiểm snapshot và `.llm.env`, khởi động LiteLLM cùng phụ thuộc rồi cấp virtual key. `make test` kiểm unit và hợp đồng trước khi chạy các ca live.
 
 | Case chấp nhận | Ai viết |
 |---|---|

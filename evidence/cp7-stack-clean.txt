@@ -1,0 +1,47 @@
+2026-12-16T01:15:55.3558683+07:00
+Project: vin-day28-clean-1216-010357
+agent-api|running|healthy
+airflow-scheduler|running|healthy
+airflow|running|healthy
+clickhouse|running|healthy
+connect|running|healthy
+grafana|running|healthy
+kafka|running|healthy
+langfuse-web|running|healthy
+langfuse-worker|running|
+litellm|running|healthy
+mcp-actions|running|healthy
+mcp-data|running|healthy
+mcp-knowledge|running|healthy
+minio|running|healthy
+pipeline|running|healthy
+postgres|running|healthy
+prometheus|running|healthy
+qdrant|running|
+redis|running|healthy
+register-cdc|exited|
+research-agent|running|healthy
+sandbox-runner|running|healthy
+vllm-embedding|running|healthy
+vin-day28-clean-1216-010357-agent-api-1|50.23MiB / 512MiB|0.26%
+vin-day28-clean-1216-010357-airflow-1|2.262MiB / 1.758GiB|0.00%
+vin-day28-clean-1216-010357-airflow-scheduler-1|421.3MiB / 1.758GiB|17.65%
+vin-day28-clean-1216-010357-clickhouse-1|621.5MiB / 1.465GiB|13.91%
+vin-day28-clean-1216-010357-connect-1|508.1MiB / 1.27GiB|2.21%
+vin-day28-clean-1216-010357-grafana-1|245.7MiB / 512MiB|0.71%
+vin-day28-clean-1216-010357-kafka-1|339.6MiB / 1.172GiB|5.29%
+vin-day28-clean-1216-010357-langfuse-web-1|888.4MiB / 3GiB|2.56%
+vin-day28-clean-1216-010357-langfuse-worker-1|342.7MiB / 1.465GiB|6.53%
+vin-day28-clean-1216-010357-litellm-1|773.1MiB / 2GiB|0.32%
+vin-day28-clean-1216-010357-mcp-actions-1|65.5MiB / 384MiB|0.41%
+vin-day28-clean-1216-010357-mcp-data-1|96.62MiB / 384MiB|0.43%
+vin-day28-clean-1216-010357-mcp-knowledge-1|67.42MiB / 384MiB|0.45%
+vin-day28-clean-1216-010357-minio-1|154.8MiB / 800MiB|0.18%
+vin-day28-clean-1216-010357-pipeline-1|229.6MiB / 2GiB|0.36%
+vin-day28-clean-1216-010357-postgres-1|133MiB / 1GiB|1.51%
+vin-day28-clean-1216-010357-prometheus-1|114.5MiB / 512MiB|0.13%
+vin-day28-clean-1216-010357-qdrant-1|69.78MiB / 1GiB|0.33%
+vin-day28-clean-1216-010357-redis-1|9.246MiB / 256MiB|1.10%
+vin-day28-clean-1216-010357-research-agent-1|45.19MiB / 384MiB|0.33%
+vin-day28-clean-1216-010357-sandbox-runner-1|34.54MiB / 384MiB|0.37%
+vin-day28-clean-1216-010357-vllm-embedding-1|698.2MiB / 1.562GiB|4.63%

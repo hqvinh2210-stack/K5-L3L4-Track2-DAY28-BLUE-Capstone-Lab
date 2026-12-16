@@ -1,0 +1,5 @@
+2026-12-16T00:21:09.6521355+07:00
+Core: pipeline healthy, Qdrant enforces API key
+CDC: connector RUNNING and Silver contains the initial snapshot
+Lakehouse: published Gold version 2 and publish lineage exist
+Prometheus: 10/10 targets up
